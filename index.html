@@ -128,7 +128,7 @@ const CONFIG={
   // One entry per bucket. Add as many iDrive accounts / buckets as you like.
   // Leave accessKey/secretKey empty for public-read buckets (recommended on a public repo).
   sources:[
-    {name:'Account 1',endpoint:'https://s3.us-west-1.idrivee2.com',region:'us-west-1',bucket:'my-bucket',accessKey:'',secretKey:'',showsPrefix:'Shows/',moviesPrefix:'Movies/'}
+    {name:'Account 1',endpoint:'https://s3.ap-northeast-1.idrivee2.com',region:'ap-northeast-1',bucket:'my-bucket',accessKey:'2eqXvtmB5HZxvaH1PmkU',secretKey:'H73vwvOaOdkz7rBPSVt5Z9PqDrGEQuQtHwbsHOH9',showsPrefix:'Shows/',moviesPrefix:'Movies/'}
     // ,{name:'Account 2',endpoint:'https://s3.eu-central-2.idrivee2.com',region:'eu-central-2',bucket:'other-bucket',accessKey:'',secretKey:''}
   ]
 };
@@ -174,21 +174,21 @@ async function loadSource(s,i){
     const m={};
     for(const k of await listAll(s,pre)){
       const p=k.slice(pre.length).split('/');if(p.length<2)continue;
-      const it=m[p[0]]??={id:`${i}:${type}:${p[0]}`,name:p[0],type,src:i,tags:[],rank:0,seasons:{}};
+      const it=m[p[0]]??={id:`${i}:${type}:${p[0]}`,name:p[0],type,src:i,tags:[],rank:0,seasons:{},mv:type=='movie'?{id:`${i}:m:${p[0]}`,title:p[0]}:null};
       const f=p[p.length-1],im=IMG.test(f),md=MED.test(f);
-      if(p.length==2){if(f.toLowerCase()=='info.json')it.info=k;else if(im)it.img=k;else if(md&&type=='movie')it.mv={id:i+':'+k,title:p[0],file:k,img:it.img}}
+      if(p.length==2){if(f.toLowerCase()=='info.json')it.info=k;else if(im)it.img=k;else if(md&&it.mv)it.mv.file=k}
       else if(type=='show'){
         const se=it.seasons[p[1]]??={name:p[1],eps:{}};
         if(p.length==3&&im)se.img=k;
-        if(p.length==4){const ep=se.eps[p[2]]??={title:p[2]};if(im)ep.img=k;if(md){ep.file=k;ep.id=i+':'+k}}
+        if(p.length==4){const ep=se.eps[p[2]]??={title:p[2],id:`${i}:e:${p[0]}/${p[1]}/${p[2]}`};if(im)ep.img=k;if(md)ep.file=k}
       }
     }
     await Promise.all(Object.values(m).map(async it=>{
-      if(it.info)try{const j=await(await fetch(await url(i,it.info))).json();it.tags=(j.tags||[]).map(String);it.rank=+j.rank||0}catch(e){}
+      if(it.info)try{const j=await(await fetch(await url(i,it.info))).json();it.tags=(Array.isArray(j.tags)?j.tags:String(j.tags||'').split(',')).map(t=>String(t).trim()).filter(Boolean);it.rank=+j.rank||0}catch(e){}
       if(it.mv)it.mv.img=it.img;
-      it.seasons=Object.values(it.seasons).sort((a,b)=>nat(a.name,b.name)).map(se=>({...se,eps:Object.values(se.eps).filter(e=>e.file).sort((a,b)=>nat(a.title,b.title))}));
+      it.seasons=Object.values(it.seasons).sort((a,b)=>nat(a.name,b.name)).map(se=>({...se,eps:Object.values(se.eps).sort((a,b)=>nat(a.title,b.title))}));
     }));
-    items.push(...Object.values(m).filter(it=>type=='movie'?it.mv:it.seasons.some(se=>se.eps.length)));
+    items.push(...Object.values(m));
   }
   return items;
 }
@@ -260,9 +260,9 @@ function openItem(it){
    <div class="hd"><div class="pos"><img alt=""><span>${esc(it.name)}</span></div><div><h2>${esc(it.name)}</h2>
    <div>${it.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>
    ${it.rank?`<div class="note">${lk?`Requires rank ${it.rank}. Your rank is ${S.rank}.`:`Rank ${it.rank}`}</div>`:''}
-   <p style="display:flex;gap:8px;flex-wrap:wrap"><button class="p" data-p="${esc(tgt.id)}"${lk?' disabled':''}>${res?'Resume':'Play'}</button><button id="wl">${S.list.has(it.id)?'Remove from My List':'Add to My List'}</button></p></div></div>`+
+   <p style="display:flex;gap:8px;flex-wrap:wrap"><button class="p" data-p="${tgt?esc(tgt.id):''}"${!lk&&tgt&&tgt.file?'':' disabled'}>${res?'Resume':'Play'}</button><button id="wl">${S.list.has(it.id)?'Remove from My List':'Add to My List'}</button></p></div></div>`+
    (it.type=='show'?it.seasons.map(se=>`<div class="sh"><div class="pos"><img data-k="${esc(se.img||'')}" alt=""></div><h3>${esc(se.name)}</h3></div>`+
-     se.eps.map(e=>`<div class="ep" data-p="${esc(e.id)}"><div class="pos"><img data-k="${esc(e.img||'')}" alt=""></div><div>${esc(e.title)}${bar(e.id)}</div></div>`).join('')).join(''):'');
+     se.eps.map(e=>`<div class="ep" data-p="${esc(e.id)}"><div class="pos"><img data-k="${esc(e.img||'')}" alt=""></div><div>${esc(e.title)}${e.file?'':' <span class="tag">(no video yet)</span>'}${bar(e.id)}</div></div>`).join('')).join(''):'');
   img(b.querySelector('.hd img'),it.src,it.img);
   b.querySelectorAll('img[data-k]').forEach(im=>img(im,it.src,im.dataset.k));
   $('#wl').onclick=()=>{const on=!S.list.has(it.id);on?S.list.add(it.id):S.list.delete(it.id);api({action:'list',id:it.id,on}).catch(()=>toast('Could not save My List'));openItem(it);render()};
@@ -271,6 +271,7 @@ function openItem(it){
 async function play(id){
   const x=S.media[id];if(!x)return;
   if(x.it.rank>S.rank)return toast(`Requires rank ${x.it.rank}. Your rank is ${S.rank}.`);
+  if(!x.ep.file)return toast('No video file has been added for this yet.');
   cur=x;const v=$('#v');last=Date.now();
   $('#pt').textContent=x.it.type=='movie'?x.it.name:x.it.name+' – '+x.ep.title;
   v.poster=x.ep.img?await url(x.it.src,x.ep.img):(x.it.img?await url(x.it.src,x.it.img):'');
@@ -287,7 +288,7 @@ function closePlayer(){const v=$('#v');save();v.pause();v.removeAttribute('src')
 $('#v').ontimeupdate=()=>{if(Date.now()-last>10000){last=Date.now();save()}};
 $('#v').onpause=()=>{if(!$('#v').ended)save()};
 $('#v').onended=()=>{
-  const x=cur,fl=flat(x.it),n=fl[fl.findIndex(e=>e.id==x.ep.id)+1];
+  const x=cur,fl=flat(x.it),n=fl.slice(fl.findIndex(e=>e.id==x.ep.id)+1).find(e=>e.file);
   if(S.prog[x.ep.id]){delete S.prog[x.ep.id];api({action:'clear',id:x.ep.id}).catch(()=>{})}
   if(n)play(n.id);else closePlayer();
 };
