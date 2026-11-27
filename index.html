@@ -196,7 +196,8 @@ const flat=it=>it.type=='movie'?[it.mv]:it.seasons.flatMap(se=>se.eps);
 /* ---------- Google Sheets (via Apps Script) ---------- */
 async function api(b){
   const r=await fetch(CONFIG.sheetsUrl,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({...sess,...b})});
-  return r.json();
+  const t=await r.text();
+  try{return JSON.parse(t)}catch(e){throw new Error('the script returned a web page, not data. Set "Who has access" to Anyone, redeploy, and check the script has no errors')}
 }
 async function signIn(u,p){
   sess={user:u,pass:p};
@@ -205,7 +206,7 @@ async function signIn(u,p){
     if(!r.ok){sess=null;return r.error||'Sign-in failed'}
     S.rank=r.rank;S.list=new Set(r.list);S.prog=r.prog;sess={user:r.user,pass:p};
     localStorage.nfSess=JSON.stringify(sess);
-  }catch(e){sess=null;return 'Could not reach the Google Sheets script. Check CONFIG.sheetsUrl.'}
+  }catch(e){sess=null;return 'Could not reach the Google Sheets script: '+e.message}
   return '';
 }
 
