@@ -1,426 +1,320 @@
 <!DOCTYPE html>
-<html lang="en-AU">
-<head>
-   <meta charset="UTF-8">
-   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-   <title>StreamX - Personal Cloud Cinema</title>
-   
-   <!-- Rock-solid production Tailwind CSS engine -->
-   <script src="https://tailwindcss.com"></script>
-   
-   <script>
-      // Explicitly tell the browser how to color and scale our custom layouts
-      tailwind.config = {
-         theme: {
-            extend: {
-               colors: {
-                  streamxBg: '#08080a',
-                  streamxPanel: '#111116',
-                  streamxRed: '#e50914',
-                  streamxAmber: '#f59e0b'
-               }
-            }
-         }
+<html lang="en" data-theme="dark"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Streaming Library</title>
+<style>
+:root{--bg:#0f1220;--panel:#181c2e;--fg:#eef0f7;--mut:#8f95ad;--ac:#f2b134;--on:#1a1300;--bd:#2a3050}
+[data-theme=light]{--bg:#eef1f7;--panel:#fff;--fg:#151a2b;--mut:#5f6680;--ac:#b86e00;--on:#fff;--bd:#d5dbe9}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.4 "Avenir Next","Segoe UI",system-ui,sans-serif}
+button,input,textarea{font:inherit;color:inherit}
+button{background:var(--panel);border:1px solid var(--bd);border-radius:8px;padding:8px 14px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+button.p{background:var(--ac);border-color:var(--ac);color:var(--on);font-weight:700}
+header{position:sticky;top:0;z-index:5;display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:10px 20px;background:var(--bg);border-bottom:1px solid var(--bd)}
+.logo{width:130px;height:42px;display:grid;place-items:center}
+.logo img{max-width:100%;max-height:100%}
+.logo .ph{width:100%;height:100%;border:2px dashed var(--bd);border-radius:6px;display:grid;place-items:center;color:var(--mut);font-size:12px}
+.logo.has .ph{display:none}
+nav{display:flex;gap:2px}
+nav button{border:0;background:none;color:var(--mut);border-radius:0;border-bottom:2px solid transparent}
+nav button.on{color:var(--fg);font-weight:700;border-color:var(--ac)}
+#q{flex:1;min-width:140px;max-width:340px;margin-left:auto;padding:8px 14px;border-radius:20px;border:1px solid var(--bd);background:var(--panel)}
+main{padding:12px 20px 40px}
+h2.r{margin:24px 0 10px;font-size:19px}
+.row{display:flex;gap:12px;overflow-x:auto;padding-bottom:8px}.row .card{flex:0 0 150px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px}
+.card{position:relative;cursor:pointer}
+.card p{margin:6px 0 0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pos{aspect-ratio:2/3;background:var(--panel);border:1px solid var(--bd);border-radius:8px;overflow:hidden;position:relative;display:grid;place-items:center;text-align:center;font-size:12px;color:var(--mut);padding:6px}
+.pos img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.card:hover .pos{outline:2px solid var(--ac)}
+.rk{position:absolute;top:6px;left:6px;background:var(--ac);color:var(--on);font-size:11px;font-weight:700;padding:2px 6px;border-radius:4px;z-index:2}
+.lk{position:absolute;left:0;right:0;bottom:0;background:#000b;color:#fff;font-size:12px;padding:5px;z-index:2}
+.card.lock img{filter:grayscale(1) brightness(.45)}
+.bar{height:3px;background:var(--bd);margin-top:4px;border-radius:2px}.bar i{display:block;height:100%;background:var(--ac);border-radius:2px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0}
+.chip{padding:3px 11px;border-radius:14px;font-size:13px}.chip.on{background:var(--ac);color:var(--on);border-color:var(--ac)}
+.ov{position:fixed;inset:0;background:#000c;z-index:20;display:grid;place-items:center;overflow:auto;padding:16px}
+.box{background:var(--panel);border:1px solid var(--bd);border-radius:12px;max-width:820px;width:100%;padding:22px;max-height:92vh;overflow:auto;position:relative}
+.x{position:absolute;top:10px;right:10px}
+.hd{display:flex;gap:18px}.hd .pos{width:150px;flex:none}.hd h2{margin:0 0 6px}
+.tag{display:inline-block;color:var(--mut);margin-right:10px;font-size:13px}
+.sh{display:flex;gap:12px;align-items:center;margin:20px 0 6px}.sh .pos{width:56px;flex:none}.sh h3{margin:0}
+.ep{display:flex;gap:12px;align-items:center;padding:6px;border-radius:8px;cursor:pointer}
+.ep:hover{background:var(--bg)}.ep .pos{width:46px;flex:none}.ep>div:last-child{flex:1;min-width:0}
+.note{color:var(--ac);font-weight:700;margin:8px 0}
+#pl{background:#000;padding:0;place-items:stretch}
+#pl .pb{display:flex;gap:12px;align-items:center;padding:10px 14px;color:#fff}
+#pl video{width:100%;max-height:calc(100vh - 60px);background:#000}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ac);color:var(--on);padding:10px 18px;border-radius:8px;z-index:50;font-weight:700}
+.login{max-width:360px}.login input,textarea{width:100%;margin:6px 0;padding:10px;border-radius:8px;border:1px solid var(--bd);background:var(--bg)}
+textarea{height:200px;font:12px monospace}.err{color:#ef5350;min-height:1.3em}
+.empty{color:var(--mut);padding:30px 0}
+@media(max-width:560px){.hd{flex-direction:column}}
+</style></head><body>
+
+<header>
+ <a class="logo" id="logo"><img src="logo.png" alt="Logo" onload="this.parentNode.classList.add('has')" onerror="this.remove()"><span class="ph">LOGO</span></a>
+ <nav id="nav"><button data-v="home">Home</button><button data-v="shows">Shows</button><button data-v="movies">Movies</button><button data-v="list">My List</button></nav>
+ <input id="q" type="search" placeholder="Search titles or tags">
+ <button id="th" title="Switch light / dark theme">Theme</button>
+ <button id="so" hidden>Sign out</button>
+</header>
+<main></main>
+
+<div class="ov" id="lg" hidden><form class="box login" id="lf">
+ <h2 style="margin-top:0">Sign in</h2>
+ <input id="lu" placeholder="Username" autocomplete="username" required>
+ <input id="lp" type="password" placeholder="Password" autocomplete="current-password" required>
+ <div class="err" id="le"></div>
+ <button class="p" style="width:100%">Sign in</button>
+ <p style="text-align:center;margin:14px 0 0"><a href="#" id="su" style="color:var(--mut)">Setup guide</a></p>
+</form></div>
+
+<div class="ov" id="sd" hidden><div class="box">
+ <button class="x" data-close>Close</button>
+ <h2 style="margin-top:0">Setup guide</h2>
+ <ol>
+  <li>Create a Google Sheet. Add a tab named <b>Accounts</b> with the headers <b>Username, Password, Rank</b>, then one row per person (Rank is a number).</li>
+  <li>In the Sheet, open Extensions &rarr; Apps Script, paste the code below, then Deploy &rarr; New deployment &rarr; Web app (Execute as: <b>Me</b>, Who has access: <b>Anyone</b>).</li>
+  <li>Copy the Web app URL into <code>CONFIG.sheetsUrl</code> at the top of this file's script. The Watchlist and Progress tabs create themselves.</li>
+  <li>Add each iDrive e2 bucket to <code>CONFIG.sources</code>. Set CORS on every bucket to allow GET from your site's address.</li>
+ </ol>
+ <textarea id="gasbox" readonly onclick="this.select()"></textarea>
+ <h3>Bucket layout</h3>
+ <pre style="white-space:pre-wrap;font-size:12px;color:var(--mut)">Shows/Show Name/info.json        {"tags":["Anime","Action"],"rank":1}
+Shows/Show Name/cover.jpg        (2:3, any image file in the folder)
+Shows/Show Name/Season 1/cover.jpg
+Shows/Show Name/Season 1/Ep.1 "Pilot"/cover.jpg
+Shows/Show Name/Season 1/Ep.1 "Pilot"/Ep.1 "Pilot".mp4
+Movies/Movie Name/info.json
+Movies/Movie Name/poster.jpg
+Movies/Movie Name/Movie Name.mp4</pre>
+</div></div>
+
+<div class="ov" id="dt" hidden><div class="box" id="dbox"></div></div>
+<div class="ov" id="pl" hidden><div style="width:100%"><div class="pb"><button id="pc">Close</button><b id="pt"></b></div><video id="v" controls playsinline></video></div></div>
+<div id="toast" hidden></div>
+
+<script type="text/plain" id="gas">const SS=SpreadsheetApp.getActive();
+const sh=(n,h)=>{let s=SS.getSheetByName(n);if(!s){s=SS.insertSheet(n);s.appendRow(h)}return s};
+const out=o=>ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+const same=(a,b)=>String(a).toLowerCase()==String(b).toLowerCase();
+const find=(s,u,id)=>{const v=s.getDataRange().getValues();for(let i=1;i<v.length;i++)if(same(v[i][0],u)&&v[i][1]==id)return i+1;return 0};
+function doGet(){return out({ok:true})}
+function doPost(e){
+ const b=JSON.parse(e.postData.contents),L=LockService.getScriptLock();L.waitLock(20000);
+ try{
+  const A=sh('Accounts',['Username','Password','Rank']),W=sh('Watchlist',['Username','Id']),P=sh('Progress',['Username','Id','Seconds','Duration','Updated']);
+  const a=A.getDataRange().getValues().slice(1).find(r=>r[0]!==''&&same(r[0],b.user)&&String(r[1])==String(b.pass));
+  if(!a)return out({ok:false,error:'Wrong username or password'});
+  const u=String(a[0]);
+  if(b.action=='list'){const r=find(W,u,b.id);if(b.on&&!r)W.appendRow([u,b.id]);if(!b.on&&r)W.deleteRow(r)}
+  if(b.action=='progress'){const r=find(P,u,b.id),row=[u,b.id,b.t,b.d,Date.now()];r?P.getRange(r,1,1,5).setValues([row]):P.appendRow(row)}
+  if(b.action=='clear'){const r=find(P,u,b.id);if(r)P.deleteRow(r)}
+  if(b.action!='login')return out({ok:true});
+  const list=W.getDataRange().getValues().slice(1).filter(r=>same(r[0],u)).map(r=>r[1]),prog={};
+  P.getDataRange().getValues().slice(1).forEach(r=>{if(same(r[0],u))prog[r[1]]={t:r[2],d:r[3],u:r[4]}});
+  return out({ok:true,user:u,rank:Number(a[2])||0,list:list,prog:prog});
+ }finally{L.releaseLock()}
+}</script>
+
+<script>
+/* ===== CONFIG: edit this block ===== */
+const CONFIG={
+  sheetsUrl:'PASTE_APPS_SCRIPT_WEB_APP_URL',
+  // One entry per bucket. Add as many iDrive accounts / buckets as you like.
+  // Leave accessKey/secretKey empty for public-read buckets (recommended on a public repo).
+  sources:[
+    {name:'Account 1',endpoint:'https://s3.us-west-1.idrivee2.com',region:'us-west-1',bucket:'my-bucket',accessKey:'',secretKey:'',showsPrefix:'Shows/',moviesPrefix:'Movies/'}
+    // ,{name:'Account 2',endpoint:'https://s3.eu-central-2.idrivee2.com',region:'eu-central-2',bucket:'other-bucket',accessKey:'',secretKey:''}
+  ]
+};
+/* ==================================== */
+
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const IMG=/\.(jpe?g|png|webp|avif|gif)$/i,MED=/\.(mp4|m4v|webm|mov|mkv|mp3|m4a)$/i,nat=(a,b)=>a.localeCompare(b,undefined,{numeric:true});
+const S={rank:0,list:new Set(),prog:{},items:[],media:{},view:'home',q:'',tag:''};
+let sess=JSON.parse(localStorage.nfSess||'null'),cur=null,last=0;const cache={};
+
+/* ---------- S3 (path-style, SigV4 query signing when keys are given) ---------- */
+const te=new TextEncoder(),hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+const enc=s=>encodeURIComponent(s).replace(/[!'()*]/g,c=>'%'+c.charCodeAt(0).toString(16).toUpperCase());
+async function hmac(k,d){return crypto.subtle.sign('HMAC',await crypto.subtle.importKey('raw',k,{name:'HMAC',hash:'SHA-256'},false,['sign']),te.encode(d))}
+async function s3url(s,key,q={}){
+  const ep=s.endpoint.replace(/\/$/,''),host=new URL(ep).host,path='/'+s.bucket+(key?'/'+key.split('/').map(enc).join('/'):''),P={...q};
+  if(s.accessKey&&s.secretKey){
+    const d=new Date().toISOString().replace(/[-:]|\.\d{3}/g,''),day=d.slice(0,8),reg=s.region||'us-east-1',scope=day+'/'+reg+'/s3/aws4_request';
+    Object.assign(P,{'X-Amz-Algorithm':'AWS4-HMAC-SHA256','X-Amz-Credential':s.accessKey+'/'+scope,'X-Amz-Date':d,'X-Amz-Expires':'21600','X-Amz-SignedHeaders':'host'});
+    const qs=Object.keys(P).sort().map(k=>enc(k)+'='+enc(P[k])).join('&');
+    const canon=['GET',path,qs,'host:'+host+'\n','host','UNSIGNED-PAYLOAD'].join('\n');
+    const h=hex(await crypto.subtle.digest('SHA-256',te.encode(canon)));
+    let k=await hmac(te.encode('AWS4'+s.secretKey),day);k=await hmac(k,reg);k=await hmac(k,'s3');k=await hmac(k,'aws4_request');
+    return ep+path+'?'+qs+'&X-Amz-Signature='+hex(await hmac(k,['AWS4-HMAC-SHA256',d,scope,h].join('\n')));
+  }
+  const qs=Object.keys(P).sort().map(k=>enc(k)+'='+enc(P[k])).join('&');
+  return ep+path+(qs?'?'+qs:'');
+}
+const url=(i,key)=>cache[i+key]??=s3url(CONFIG.sources[i],key);
+async function listAll(s,prefix){
+  const out=[];let tok;
+  do{const q={'list-type':'2',prefix};if(tok)q['continuation-token']=tok;
+    const r=await fetch(await s3url(s,'',q));if(!r.ok)throw new Error(s.name+': list failed ('+r.status+')');
+    const x=new DOMParser().parseFromString(await r.text(),'text/xml');
+    x.querySelectorAll('Contents > Key').forEach(k=>out.push(k.textContent));
+    tok=x.querySelector('NextContinuationToken')?.textContent;
+  }while(tok);
+  return out;
+}
+async function loadSource(s,i){
+  const items=[];
+  for(const [type,pre] of [['show',s.showsPrefix??'Shows/'],['movie',s.moviesPrefix??'Movies/']]){
+    const m={};
+    for(const k of await listAll(s,pre)){
+      const p=k.slice(pre.length).split('/');if(p.length<2)continue;
+      const it=m[p[0]]??={id:`${i}:${type}:${p[0]}`,name:p[0],type,src:i,tags:[],rank:0,seasons:{}};
+      const f=p[p.length-1],im=IMG.test(f),md=MED.test(f);
+      if(p.length==2){if(f.toLowerCase()=='info.json')it.info=k;else if(im)it.img=k;else if(md&&type=='movie')it.mv={id:i+':'+k,title:p[0],file:k,img:it.img}}
+      else if(type=='show'){
+        const se=it.seasons[p[1]]??={name:p[1],eps:{}};
+        if(p.length==3&&im)se.img=k;
+        if(p.length==4){const ep=se.eps[p[2]]??={title:p[2]};if(im)ep.img=k;if(md){ep.file=k;ep.id=i+':'+k}}
       }
-   </script>
-   
-   <style>
-      /* Force the pitch black theme colors natively to avoid any flashes */
-      body { background-color: #08080a !important; color: #ffffff !important; }
-      
-      /* Hide native browser video player anomalies */
-      video::-webkit-media-controls-panel { background-image: linear-gradient(transparent, rgba(0,0,0,0.7)); }
-      
-      /* Custom modern scrollbar design for the side playlist grid panels */
-      ::-webkit-scrollbar { width: 6px; height: 6px; }
-      ::-webkit-scrollbar-track { background: #08080a; }
-      ::-webkit-scrollbar-thumb { background: #22222a; border-radius: 8px; }
-      ::-webkit-scrollbar-thumb:hover { background: #e50914; }
-   </style>
-</head>
-<body class="min-h-screen flex flex-col p-4 md:p-6 antialiased select-none">
+    }
+    await Promise.all(Object.values(m).map(async it=>{
+      if(it.info)try{const j=await(await fetch(await url(i,it.info))).json();it.tags=(j.tags||[]).map(String);it.rank=+j.rank||0}catch(e){}
+      if(it.mv)it.mv.img=it.img;
+      it.seasons=Object.values(it.seasons).sort((a,b)=>nat(a.name,b.name)).map(se=>({...se,eps:Object.values(se.eps).filter(e=>e.file).sort((a,b)=>nat(a.title,b.title))}));
+    }));
+    items.push(...Object.values(m).filter(it=>type=='movie'?it.mv:it.seasons.some(se=>se.eps.length)));
+  }
+  return items;
+}
+const flat=it=>it.type=='movie'?[it.mv]:it.seasons.flatMap(se=>se.eps);
 
-   <!-- TOP NAVIGATION BAR -->
-   <header class="max-w-7xl w-full mx-auto flex flex-col md:flex-row justify-between items-center bg-zinc-900/60 backdrop-blur-md p-4 rounded-2xl border border-zinc-800/80 gap-4 mb-6 sticky top-0 z-50 shadow-xl shadow-black/40">
-      <div class="flex items-center gap-4">
-         <!-- Physical Logo Image (With text fallback if file doesn't exist) -->
-         <div onclick="resetToHome()" class="flex items-center gap-2 cursor-pointer transition active:scale-95">
-            <img src="assets/logo.png" alt="StreamX" class="h-8 w-auto object-contain" onerror="this.outerHTML='<span class=\'text-2xl font-black text-red-600 tracking-tighter\'>STREAM<span class=\'text-zinc-100\'>X</span></span>'">
-         </div>
-         <!-- Network Status Badging Indicator -->
-         <span id="modeBadge" class="text-[10px] tracking-widest uppercase font-black px-2.5 py-0.5 rounded-md bg-amber-500/10 text-amber-500 border border-amber-500/20">Demo Mode</span>
-      </div>
+/* ---------- Google Sheets (via Apps Script) ---------- */
+async function api(b){
+  const r=await fetch(CONFIG.sheetsUrl,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({...sess,...b})});
+  return r.json();
+}
+async function signIn(u,p){
+  sess={user:u,pass:p};
+  try{
+    const r=await api({action:'login'});
+    if(!r.ok){sess=null;return r.error||'Sign-in failed'}
+    S.rank=r.rank;S.list=new Set(r.list);S.prog=r.prog;sess={user:r.user,pass:p};
+    localStorage.nfSess=JSON.stringify(sess);
+  }catch(e){sess=null;return 'Could not reach the Google Sheets script. Check CONFIG.sheetsUrl.'}
+  return '';
+}
 
-      <!-- Quick-Action Category Filter Anchors -->
-      <nav id="categoryNavBar" class="flex items-center gap-2 overflow-x-auto max-w-full pb-1 md:pb-0 text-xs font-bold text-zinc-400">
-         <button onclick="filterByCategory('All')" class="px-3 py-1.5 rounded-lg bg-zinc-800 text-white cursor-pointer transition hover:bg-zinc-700">All</button>
-         <button onclick="filterByCategory('Series')" class="px-3 py-1.5 rounded-lg hover:bg-zinc-800 transition cursor-pointer">Series</button>
-         <button onclick="filterByCategory('Movies')" class="px-3 py-1.5 rounded-lg hover:bg-zinc-800 transition cursor-pointer">Movies</button>
-      </nav>
+/* ---------- UI ---------- */
+function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,3500)}
+async function img(el,i,key){if(!key)return el.remove();el.onerror=()=>el.remove();el.src=await url(i,key)}
+const pct=id=>{const p=S.prog[id];return p&&p.d?Math.min(100,p.t/p.d*100):0};
+const bar=id=>S.prog[id]?`<div class="bar"><i style="width:${pct(id)}%"></i></div>`:'';
+function card(it,pid){
+  const d=document.createElement('div');d.className='card'+(it.rank>S.rank?' lock':'');
+  d.innerHTML=`<div class="pos"><img alt=""><span>${esc(it.name)}</span>${it.rank?`<b class="rk">Rank ${it.rank}</b>`:''}${it.rank>S.rank?`<span class="lk">Requires rank ${it.rank}</span>`:''}</div><p>${esc(it.name)}</p>${pid?bar(pid):''}`;
+  img(d.querySelector('img'),it.src,it.img);d.onclick=()=>openItem(it);return d;
+}
+function row(m,t,list,pids){
+  if(!list.length)return;
+  m.insertAdjacentHTML('beforeend',`<h2 class="r">${esc(t)}</h2>`);
+  const r=document.createElement('div');r.className='row';list.forEach((it,n)=>r.append(card(it,pids&&pids[n])));m.append(r);
+}
+function render(){
+  const m=$('main'),q=S.q.trim().toLowerCase(),v=S.view;m.innerHTML='';
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v==v&&!q));
+  let L=S.items;
+  if(q)L=L.filter(i=>(i.name+' '+i.tags.join(' ')).toLowerCase().includes(q));
+  else if(v=='shows')L=L.filter(i=>i.type=='show');
+  else if(v=='movies')L=L.filter(i=>i.type=='movie');
+  else if(v=='list')L=L.filter(i=>S.list.has(i.id));
+  if(v=='home'&&!q){
+    const seen=new Set(),cw=Object.entries(S.prog).sort((a,b)=>b[1].u-a[1].u).map(([id])=>[id,S.media[id]]).filter(([id,x])=>x&&!seen.has(x.it.id)&&seen.add(x.it.id));
+    row(m,'Continue watching',cw.map(x=>x[1].it),cw.map(x=>x[0]));
+    row(m,'My List',L.filter(i=>S.list.has(i.id)));
+    const c={};L.forEach(i=>i.tags.forEach(t=>c[t]=(c[t]||0)+1));
+    Object.keys(c).sort((a,b)=>c[b]-c[a]).slice(0,8).forEach(t=>row(m,t,L.filter(i=>i.tags.includes(t))));
+    row(m,'All titles',L);
+    if(!L.length)m.innerHTML='<div class="empty">No titles found. Check your bucket settings in the Setup guide.</div>';
+    return;
+  }
+  const tags=[...new Set(L.flatMap(i=>i.tags))].sort(nat);
+  if(!tags.includes(S.tag))S.tag='';
+  if(tags.length){const c=document.createElement('div');c.className='chips';
+    tags.forEach(t=>{const b=document.createElement('button');b.className='chip'+(t==S.tag?' on':'');b.textContent=t;b.onclick=()=>{S.tag=S.tag==t?'':t;render()};c.append(b)});m.append(c)}
+  if(S.tag)L=L.filter(i=>i.tags.includes(S.tag));
+  if(!L.length){m.insertAdjacentHTML('beforeend','<div class="empty">'+(v=='list'&&!q?'Your list is empty. Open a title and choose Add to My List.':'Nothing matches.')+'</div>');return}
+  const g=document.createElement('div');g.className='grid';L.slice().sort((a,b)=>nat(a.name,b.name)).forEach(it=>g.append(card(it)));m.append(g);
+}
+function openItem(it){
+  const fl=flat(it),lk=it.rank>S.rank,b=$('#dbox');
+  const res=fl.filter(e=>S.prog[e.id]).sort((a,c)=>S.prog[c.id].u-S.prog[a.id].u)[0],tgt=res||fl[0];
+  b.innerHTML=`<button class="x" data-close>Close</button>
+   <div class="hd"><div class="pos"><img alt=""><span>${esc(it.name)}</span></div><div><h2>${esc(it.name)}</h2>
+   <div>${it.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>
+   ${it.rank?`<div class="note">${lk?`Requires rank ${it.rank}. Your rank is ${S.rank}.`:`Rank ${it.rank}`}</div>`:''}
+   <p style="display:flex;gap:8px;flex-wrap:wrap"><button class="p" data-p="${esc(tgt.id)}"${lk?' disabled':''}>${res?'Resume':'Play'}</button><button id="wl">${S.list.has(it.id)?'Remove from My List':'Add to My List'}</button></p></div></div>`+
+   (it.type=='show'?it.seasons.map(se=>`<div class="sh"><div class="pos"><img data-k="${esc(se.img||'')}" alt=""></div><h3>${esc(se.name)}</h3></div>`+
+     se.eps.map(e=>`<div class="ep" data-p="${esc(e.id)}"><div class="pos"><img data-k="${esc(e.img||'')}" alt=""></div><div>${esc(e.title)}${bar(e.id)}</div></div>`).join('')).join(''):'');
+  img(b.querySelector('.hd img'),it.src,it.img);
+  b.querySelectorAll('img[data-k]').forEach(im=>img(im,it.src,im.dataset.k));
+  $('#wl').onclick=()=>{const on=!S.list.has(it.id);on?S.list.add(it.id):S.list.delete(it.id);api({action:'list',id:it.id,on}).catch(()=>toast('Could not save My List'));openItem(it);render()};
+  $('#dt').hidden=false;
+}
+async function play(id){
+  const x=S.media[id];if(!x)return;
+  if(x.it.rank>S.rank)return toast(`Requires rank ${x.it.rank}. Your rank is ${S.rank}.`);
+  cur=x;const v=$('#v');last=Date.now();
+  $('#pt').textContent=x.it.type=='movie'?x.it.name:x.it.name+' – '+x.ep.title;
+  v.poster=x.ep.img?await url(x.it.src,x.ep.img):(x.it.img?await url(x.it.src,x.it.img):'');
+  v.src=await url(x.it.src,x.ep.file);
+  const p=S.prog[id];v.onloadedmetadata=()=>{if(p&&p.t<v.duration-300)v.currentTime=p.t};
+  $('#pl').hidden=false;v.play().catch(()=>{});
+}
+function save(){
+  const v=$('#v');if(!cur||!v.duration)return;const id=cur.ep.id,rem=v.duration-v.currentTime;
+  if(rem<=300){if(S.prog[id]){delete S.prog[id];api({action:'clear',id}).catch(()=>{})}return}
+  S.prog[id]={t:v.currentTime,d:v.duration,u:Date.now()};api({action:'progress',id,t:Math.floor(v.currentTime),d:Math.floor(v.duration)}).catch(()=>{});
+}
+function closePlayer(){const v=$('#v');save();v.pause();v.removeAttribute('src');v.load();$('#pl').hidden=true;cur=null;render();if(!$('#dt').hidden&&0)0}
+$('#v').ontimeupdate=()=>{if(Date.now()-last>10000){last=Date.now();save()}};
+$('#v').onpause=()=>{if(!$('#v').ended)save()};
+$('#v').onended=()=>{
+  const x=cur,fl=flat(x.it),n=fl[fl.findIndex(e=>e.id==x.ep.id)+1];
+  if(S.prog[x.ep.id]){delete S.prog[x.ep.id];api({action:'clear',id:x.ep.id}).catch(()=>{})}
+  if(n)play(n.id);else closePlayer();
+};
+$('#pc').onclick=closePlayer;
 
-      <!-- Global Universal Search Input -->
-      <div class="relative w-full md:w-80">
-         <input type="text" id="searchBar" oninput="handleUniversalSearch()" placeholder="Search titles, series, or tags..." class="w-full pl-4 pr-10 py-2 bg-zinc-950/80 border border-zinc-800 rounded-xl text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-red-600 focus:ring-1 focus:ring-red-600 transition">
-         <div class="absolute right-3 top-2.5 text-zinc-500">🔍</div>
-      </div>
-   </header>
+/* ---------- wiring ---------- */
+document.addEventListener('click',e=>{
+  if(e.target.closest('[data-close]'))e.target.closest('.ov').hidden=true;
+  else if(e.target.classList.contains('ov')&&e.target.id!='lg'&&e.target.id!='pl')e.target.hidden=true;
+  const p=e.target.closest('[data-p]');if(p&&!p.disabled)play(p.dataset.p);
+});
+document.addEventListener('keydown',e=>{if(e.key=='Escape'){if(!$('#pl').hidden)closePlayer();else document.querySelectorAll('.ov:not(#lg)').forEach(o=>o.hidden=true)}});
+$('#nav').onclick=e=>{const b=e.target.closest('button');if(b){S.view=b.dataset.v;S.tag='';S.q='';$('#q').value='';render()}};
+$('#q').oninput=e=>{S.q=e.target.value;S.tag='';render()};
+$('#th').onclick=()=>{const t=document.documentElement.dataset.theme=='dark'?'light':'dark';document.documentElement.dataset.theme=t;localStorage.nfTheme=t};
+document.documentElement.dataset.theme=localStorage.nfTheme||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');
+$('#su').onclick=e=>{e.preventDefault();$('#gasbox').value=$('#gas').textContent;$('#sd').hidden=false};
+$('#so').onclick=()=>{localStorage.removeItem('nfSess');location.reload()};
+$('#lf').onsubmit=async e=>{e.preventDefault();$('#le').textContent='Signing in…';const err=await signIn($('#lu').value.trim(),$('#lp').value);$('#le').textContent=err;if(!err)boot()};
 
-   <!-- BREADCRUMBS: Directory Tree Location Indicator -->
-   <div class="max-w-7xl w-full mx-auto mb-4 flex items-center justify-between text-xs text-zinc-500 px-2 font-semibold tracking-wide">
-      <div id="breadcrumbTrack" class="truncate flex items-center gap-1.5">Home</div>
-      <button id="backBtn" onclick="goBack()" class="hidden bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-zinc-200 px-4 py-1.5 rounded-xl transition cursor-pointer shadow">↩ Back</button>
-   </div>
-
-   <!-- MAIN MULTIMEDIA WORKSPACE CANVAS -->
-   <main class="max-w-7xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 flex-1 items-start">
-      
-      <!-- VIDEO CONTAINER MODULE (Occupies 7 out of 12 columns) -->
-      <div class="lg:col-span-7 xl:col-span-8 space-y-4">
-         <div class="bg-black rounded-2xl overflow-hidden shadow-2xl border border-zinc-900 aspect-video relative flex items-center justify-center group shadow-black/80">
-            <video id="mainPlayer" controls class="w-full h-full hidden z-10" autoplay></video>
-            
-            <!-- Dynamic Theater Background Wallpaper -->
-            <div id="playerBackgroundWallpaper" class="absolute inset-0 bg-cover bg-center opacity-20 filter blur-md transition-all duration-700"></div>
-            
-            <!-- Default Dashboard Framework Placeholder -->
-            <div id="playerPlaceholder" class="text-center p-6 flex flex-col items-center justify-center space-y-3 z-20">
-               <img src="assets/popcorn-icon.png" alt="StreamX" class="w-16 h-16 opacity-30 object-contain animate-pulse" onerror="this.outerHTML='<span class=\'text-5xl\'>🍿</span>'">
-               <h3 class="text-xl font-extrabold text-zinc-300 tracking-tight">StreamX Cinema Canvas</h3>
-               <p class="text-xs text-zinc-500 max-w-xs leading-relaxed">Select any graphical series folder card or media file from your cloud bucket to launch the playback track engine.</p>
-            </div>
-         </div>
-         
-         <!-- SEQUENTIAL MEDIA CONTROLLER STRIP -->
-         <div class="flex justify-between items-center bg-zinc-900/40 border border-zinc-900 p-4 rounded-2xl shadow-xl backdrop-blur-sm">
-            <button onclick="playAdjacent(-1)" class="flex items-center gap-2 px-4 py-2 bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-xs md:text-sm font-bold rounded-xl transition cursor-pointer active:scale-95 shadow">⏮️ Prev</button>
-            <div class="text-center max-w-[50%] flex flex-col justify-center items-center">
-               <span class="text-[10px] uppercase font-black tracking-widest text-zinc-600 block mb-0.5">Now Streaming</span>
-               <div id="nowPlayingText" class="font-extrabold text-xs md:text-sm text-zinc-300 truncate w-full">No Active Feed</div>
-            </div>
-            <button onclick="playAdjacent(1)" class="flex items-center gap-2 px-4 py-2 bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-xs md:text-sm font-bold rounded-xl transition cursor-pointer active:scale-95 shadow">Next ⏭️</button>
-         </div>
-      </div>
-
-      <!-- DYNAMIC STREAMX INTERACTIVE MEDIA BROWSER SIDEBAR (Occupies 5 out of 12 columns) -->
-      <div class="lg:col-span-5 xl:col-span-4 bg-zinc-900/40 border border-zinc-900/80 rounded-2xl p-4 flex flex-col h-[585px] shadow-2xl backdrop-blur-sm">
-         <div class="border-b border-zinc-800/80 pb-3 mb-4 flex justify-between items-center">
-            <span id="sidebarViewTitle" class="text-xs font-black tracking-widest uppercase text-zinc-500">Media Vault Catalog</span>
-            <span id="itemCount" class="text-[10px] bg-zinc-950 text-zinc-400 border border-zinc-800/60 px-2.5 py-0.5 font-bold rounded-full shadow-inner">0 Titles</span>
-         </div>
-         
-         <!-- Dynamic Grid Mount Container: This is where cards spawn -->
-         <div id="mediaDisplayGrid" class="grid grid-cols-2 gap-4 overflow-y-auto pr-1 flex-1 align-content-start">
-            <!-- Driven via Javascript automation block -->
-         </div>
-      </div>
-
-   </main>
-
-   <!-- Amazon AWS S3 Framework Core Engine Hook -->
-   <script src="https://amazonaws.com"></script>
-   <script>
-      // =========================================================================
-      // IDRIVE S3 CLIENT CREDENTIALS CONFIGURATION
-      // =========================================================================
-      const IDRIVE_CONFIG = {
-         accessKeyId: "YOUR_IDRIVE_ACCESS_KEY",        // Replace with Access Key ID
-         secretAccessKey: "YOUR_IDRIVE_SECRET_KEY",    // Replace with Secret Access Key
-         endpoint: "https://idrivee2.com", // e.g., https://idrivee2-75.com
-         bucketName: "your-bucket-name",               // Your target storage bucket
-         region: "Automatic"
-      };
-
-      // Built-in switch forcing the application to work immediately with sandbox data
-      let isDemoMode = true;
-
-      // Automatically turns off Demo Mode when real keys are provided
-      if (IDRIVE_CONFIG.accessKeyId !== "YOUR_IDRIVE_ACCESS_KEY" && IDRIVE_CONFIG.accessKeyId.trim() !== "") {
-         isDemoMode = false;
-      }
-
-      // =========================================================================
-      // SANDBOX DEMO DATASET
-      // =========================================================================
-      const MOCK_LIBRARY = {
-         "": [
-            { type: "dir", name: "The Office", path: "The Office", category: "Series" },
-            { type: "dir", name: "Big Buck Bunny", path: "Big Buck Bunny", category: "Movies" }
-         ],
-         "The Office": [
-            { type: "dir", name: "Season 01", path: "The Office/Season 01", category: "Series" }
-         ],
-         "The Office/Season 01": [
-            { type: "file", name: "S01E01 - Pilot.mp4", path: "The Office/Season 01/S01E01 - Pilot.mp4", category: "Series", streamUrl: "https://googleapis.com" },
-            { type: "file", name: "S01E02 - Diversity Day.mp4", path: "The Office/Season 01/S01E02 - Diversity Day.mp4", category: "Series", streamUrl: "https://googleapis.com" }
-         ],
-         "Big Buck Bunny": [
-            { type: "file", name: "Big Buck Bunny.mp4", path: "Big Buck Bunny/Big Buck Bunny.mp4", category: "Movies", streamUrl: "https://googleapis.com" }
-         ]
-      };
-
-      // App State Tracking Parameters
-      let currentPath = "";
-      let pathHistory = [];
-      let activeFolderItems = [];
-      let currentVideoIndex = -1;
-      let activeCategoryFilter = "All";
-      let s3Instance = null;
-
-      // Initialize System Engine Instantly
-      window.onload = () => {
-         const badge = document.getElementById("modeBadge");
-         if (!isDemoMode) {
-            badge.innerText = "IDrive Connected";
-            badge.className = "text-[10px] tracking-widest uppercase font-black px-2.5 py-0.5 rounded-md bg-green-500/10 text-green-500 border border-green-500/20";
-            
-            AWS.config.update({
-               accessKeyId: IDRIVE_CONFIG.accessKeyId,
-               secretAccessKey: IDRIVE_CONFIG.secretAccessKey,
-               region: IDRIVE_CONFIG.region
-            });
-            s3Instance = new AWS.S3({ endpoint: new AWS.Endpoint(IDRIVE_CONFIG.endpoint), s3ForcePathStyle: true });
-         }
-         resetToHome();
-      };
-
-      function resetToHome() {
-         pathHistory = [];
-         currentPath = "";
-         document.getElementById("backBtn").style.display = "none";
-         document.getElementById("breadcrumbTrack").innerHTML = `<span class="text-zinc-400">Home</span>`;
-         loadDirectory("");
-      }
-
-      // =========================================================================
-      // DIRECTORY SCANNING ENGINE
-      // =========================================================================
-      async function loadDirectory(path) {
-         currentPath = path;
-         document.getElementById("backBtn").style.display = path === "" ? "none" : "block";
-         
-         // Build Breadcrumb Layout Link Nodes
-         if (path !== "") {
-            let breadcrumbHtml = `<span class="cursor-pointer text-zinc-400 hover:text-white transition" onclick="resetToHome()">Home</span>`;
-            let runningPath = "";
-            path.split('/').forEach(folder => {
-               runningPath += (runningPath ? '/' : '') + folder;
-               const capturePath = runningPath; 
-               breadcrumbHtml += ` <span class="text-zinc-700">/</span> <span class="cursor-pointer text-zinc-400 hover:text-white transition" onclick="loadDirectory('${capturePath}')">${folder}</span>`;
-            });
-            document.getElementById("breadcrumbTrack").innerHTML = breadcrumbHtml;
-            document.getElementById("sidebarViewTitle").innerText = path.split('/').pop();
-         } else {
-            document.getElementById("breadcrumbTrack").innerHTML = `<span class="text-zinc-400">Home</span>`;
-            document.getElementById("sidebarViewTitle").innerText = "Media Vault Catalog";
-         }
-
-         if (isDemoMode) {
-            activeFolderItems = MOCK_LIBRARY[path] || [];
-            renderGrid(activeFolderItems);
-         } else {
-            fetchIDriveItems(path);
-         }
-      }
-
-      function fetchIDriveItems(prefix) {
-         const grid = document.getElementById("mediaDisplayGrid");
-         grid.innerHTML = `<div class="col-span-2 text-center text-zinc-500 text-xs py-12 animate-pulse font-bold tracking-wide">SCANNING CLOUD BUCKET...</div>`;
-
-         const params = {
-            Bucket: IDRIVE_CONFIG.bucketName,
-            Delimiter: '/',
-            Prefix: prefix ? prefix + '/' : ''
-         };
-
-         s3Instance.listObjectsV2(params, function(err, data) {
-            if (err) {
-               grid.innerHTML = `<div class="col-span-2 text-center text-red-500 text-xs py-12 font-bold">S3 ERROR: CHECK SECURITY KEYS CONFIG</div>`;
-               return;
-            }
-
-            activeFolderItems = [];
-
-            // 1. Map Directories (Series and Seasons)
-            if (data.CommonPrefixes) {
-               data.CommonPrefixes.forEach(p => {
-                  let folderPath = p.Prefix.replace(/\/$/, ""); 
-                  let folderName = folderPath.split('/').pop();
-                  
-                  // Auto-categorise base directories based on key rules
-                  let cat = "Series";
-                  if (folderPath.toLowerCase().includes('movie')) cat = "Movies";
-
-                  activeFolderItems.push({ type: "dir", name: folderName, path: folderPath, category: cat });
-               });
-            }
-
-            // 2. Map Streamable Video Tracks (.mp4 or .webm)
-            if (data.Contents) {
-               data.Contents.forEach(f => {
-                  let fileName = f.Key.split('/').pop();
-                  if (fileName && (fileName.toLowerCase().endsWith('.mp4') || fileName.toLowerCase().endsWith('.webm'))) {
-                     let cat = "Series";
-                     if (f.Key.toLowerCase().includes('movie')) cat = "Movies";
-                     
-                     activeFolderItems.push({ type: "file", name: fileName, path: f.Key, category: cat });
-                  }
-               });
-            }
-
-            renderGrid(activeFolderItems);
-         });
-      }
-
-      // =========================================================================
-      // VISUAL GRID RENDERING
-      // =========================================================================
-      function renderGrid(items) {
-         const grid = document.getElementById("mediaDisplayGrid");
-         grid.innerHTML = "";
-
-         // Apply Category Filters natively before pushing layout nodes
-         const filteredItems = items.filter(item => {
-            if (currentPath !== "") return true; // Only filter on the root Home screen
-            return activeCategoryFilter === "All" || item.category === activeCategoryFilter;
-         });
-
-         document.getElementById("itemCount").innerText = `${filteredItems.length} Titles`;
-
-         if (filteredItems.length === 0) {
-            grid.innerHTML = `<div class="col-span-2 text-center text-zinc-600 text-xs py-12 italic font-semibold">No media matching filter parameters.</div>`;
-            return;
-         }
-
-         filteredItems.forEach((item) => {
-            const isFolder = item.type === "dir";
-            const card = document.createElement("div");
-            
-            const trueIndex = activeFolderItems.findIndex(f => f.path === item.path);
-            const isActivePlaying = trueIndex === currentVideoIndex;
-
-            if (isFolder) {
-               // Portrait Aspect Ratio Layout Setup (1:1.5) [Series & Season Covers: Portrait (1:1.5 Ratio)]
-               const r2Root = isDemoMode ? "assets" : `${IDRIVE_CONFIG.endpoint}/${IDRIVE_CONFIG.bucketName}`;
-               const folderCover = `${r2Root}/${item.path}/season-cover.jpg`;
-               const seriesCover = `${r2Root}/${item.path}/cover.jpg`;
-
-               card.className = "bg-zinc-950/60 border border-zinc-900 hover:border-red-600 rounded-xl overflow-hidden cursor-pointer transition transform hover:scale-[1.03] group shadow-lg";
-               card.innerHTML = `
-                  <div class="relative aspect-[1/1.5] w-full bg-zinc-900 flex items-center justify-center overflow-hidden border-b border-zinc-900/60 shadow-inner">
-                     <img src="${folderCover}" onerror="this.src='${seriesCover}'; this.onerror=function(){this.src='assets/default-folder.png'; this.onerror=function(){this.style.display='none'; document.getElementById('vect-'+${trueIndex}).style.display='flex';}}" class="absolute w-full h-full object-cover group-hover:scale-105 transition duration-500">
-               const r2Root = isDemoMode ? "assets" : `${IDRIVE_CONFIG.endpoint}/${IDRIVE_CONFIG.bucketName}`;
-               const thumbPath = item.path.replace(/\.[^/.]+$/, "") + ".jpg"; // Pairs .mp4 with matching name .jpg
-               const videoCover = `${r2Root}/${thumbPath}`;
-
-               card.className = `border rounded-xl overflow-hidden cursor-pointer transition transform hover:scale-[1.03] group col-span-2 shadow-lg ${isActivePlaying ? 'border-red-600 bg-red-950/10' : 'border-zinc-900 hover:border-zinc-700 bg-zinc-950/30'}`;
-               card.innerHTML = `
-                  <div class="flex items-center p-2 gap-3">
-                     <div class="relative aspect-video w-28 bg-zinc-900 rounded-lg overflow-hidden border border-zinc-800/80 flex-shrink-0 flex items-center justify-center">
-                        <img src="${videoCover}" onerror="this.src='assets/default-video.png'; this.onerror=function(){this.style.display='none'; document.getElementById('playv-'+${trueIndex}).style.display='flex';}" class="absolute w-full h-full object-cover">
-                        <div id="playv-${trueIndex}" class="w-7 h-7 bg-black/60 backdrop-blur rounded-full flex items-center justify-center text-xs text-red-600 border border-zinc-800 z-20 group-hover:scale-110 transition shadow shadow-black">▶️</div>
-                     </div>
-                     <div class="text-left truncate flex-1 pr-2">
-                        <span class="text-xs font-extrabold text-zinc-300 block truncate group-hover:text-zinc-100 transition ${isActivePlaying ? 'text-red-500 font-black' : ''}">${item.name.replace(/\.[^/.]+$/, "")}</span>
-                        <span class="text-[10px] text-zinc-600 font-bold block uppercase tracking-widest mt-1">${item.category} Track</span>
-                     </div>
-                  </div>`;
-               card.onclick = () => playTargetVideo(trueIndex);
-            }
-            grid.appendChild(card);
-         });
-      }
-
-      // =========================================================================
-      // SECURE STREAM PIPELINES & PLAYER CONTROLS
-      // =========================================================================
-      async function playTargetVideo(index) {
-         const item = activeFolderItems[index];
-         if (!item || item.type !== "file") return;
-
-         currentVideoIndex = index;
-         let resolvedStreamUrl = "";
-
-         if (isDemoMode) {
-            resolvedStreamUrl = item.streamUrl;
-         } else {
-            // Generates an authenticated S3 Pre-Signed security URL valid for 1 full hour
-            resolvedStreamUrl = s3Instance.getSignedUrl('getObject', {
-               Bucket: IDRIVE_CONFIG.bucketName,
-               Key: item.path,
-               Expires: 3600 
-            });
-         }
-
-         const player = document.getElementById("mainPlayer");
-         const wall = document.getElementById("playerBackgroundWallpaper");
-         
-         if(document.getElementById("playerPlaceholder")) document.getElementById("playerPlaceholder").classList.add("hidden");
-         
-         if (player) {
-            player.classList.remove("hidden");
-            player.src = resolvedStreamUrl;
-         }
-
-         // Update dynamic theatre ambient glowing wallpaper backing
-         if (wall) {
-            const r2Root = isDemoMode ? "assets" : `${IDRIVE_CONFIG.endpoint}/${IDRIVE_CONFIG.bucketName}`;
-            const thumbPath = item.path.replace(/\.[^/.]+$/, "") + ".jpg";
-            wall.style.backgroundImage = `url('${r2Root}/${thumbPath}'), url('assets/default-video.png')`;
-         }
-
-         if (document.getElementById("nowPlayingText")) {
-            document.getElementById("nowPlayingText").innerText = item.name.replace(/\.[^/.]+$/, "");
-         }
-
-         renderGrid(activeFolderItems);
-         if (player) player.onended = () => playAdjacent(1); // Auto progression logic
-      }
-
-      function playAdjacent(direction) {
-         let target = currentVideoIndex + direction;
-         while (target >= 0 && target < activeFolderItems.length) {
-            if (activeFolderItems[target].type === "file") {
-               playTargetVideo(target);
-               return;
-            }
-            target += direction;
-         }
-      }
-
-      // =========================================================================
-      // FILTER & SEARCH HELPERS
-      // =========================================================================
-      function filterByCategory(category, element) {
-         activeCategoryFilter = category;
-         
-         // Toggle styling tabs inside the category strip visually
-         const buttons = document.getElementById("categoryNavBar").children;
-         for(let btn of buttons) {
-            btn.className = "px-3 py-1.5 rounded-lg hover:bg-zinc-800 transition cursor-pointer";
-         }
-         if (event && event.target) event.target.className = "px-3 py-1.5 rounded-lg bg-zinc-800 text-white cursor-pointer transition";
-         
-         resetToHome();
-      }
-
-      function handleUniversalSearch() {
-         const q = document.getElementById("searchBar").value.toLowerCase().trim();
-         const items = document.getElementById("mediaDisplayGrid").children;
-         
-         let count = 0;
-         for (let card of items) {
-            const matchName = card.getAttribute("data-name") || "";
-            if (matchName.includes(q)) {
-               card.style.display = "block";
-               count++;
-            } else {
-               card.style.display = "none";
-            }
-         }
-         document.getElementById("itemCount").innerText = `${count} Matches`;
-      }
-
-      function goBack() { if (pathHistory.length > 0) loadDirectory(pathHistory.pop()); }
-   </script>
-</body>
-</html>
+async function boot(){
+  $('#lg').hidden=true;$('#so').hidden=false;
+  $('main').innerHTML='<div class="empty">Loading your library…</div>';
+  const res=await Promise.allSettled(CONFIG.sources.map(loadSource));
+  S.items=[];res.forEach(r=>r.status=='fulfilled'?S.items.push(...r.value):toast(r.reason.message+' (check CORS and keys)'));
+  S.items.forEach(it=>flat(it).forEach(e=>S.media[e.id]={it,ep:e}));
+  render();
+}
+(async()=>{
+  if(sess){const err=await signIn(sess.user,sess.pass);if(!err)return boot()}
+  $('#lg').hidden=false;
+})();
+</script></body></html>
