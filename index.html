@@ -59,7 +59,7 @@ textarea{height:200px;font:12px monospace}.err{color:#ef5350;min-height:1.3em}
  <nav id="nav"><button data-v="home">Home</button><button data-v="shows">Shows</button><button data-v="movies">Movies</button><button data-v="list">My List</button></nav>
  <input id="q" type="search" placeholder="Search titles or tags">
  <button id="th" title="Switch light / dark theme">Theme</button>
- <button id="so" hidden>Sign out</button>
+ <span id="db" class="tag" hidden>Demo mode</span><button id="so" hidden>Sign out</button>
 </header>
 <main></main>
 
@@ -69,7 +69,8 @@ textarea{height:200px;font:12px monospace}.err{color:#ef5350;min-height:1.3em}
  <input id="lp" type="password" placeholder="Password" autocomplete="current-password" required>
  <div class="err" id="le"></div>
  <button class="p" style="width:100%">Sign in</button>
- <p style="text-align:center;margin:14px 0 0"><a href="#" id="su" style="color:var(--mut)">Setup guide</a></p>
+ <button type="button" id="dm" style="width:100%;margin-top:8px">Try demo mode</button>
+ <p style="text-align:center;margin:14px 0 0"><a href="#" id="su" style="color:var(--mut)">Setup guide</a> &nbsp;·&nbsp; <a href="#" id="tc" style="color:var(--mut)">Test connection</a></p>
 </form></div>
 
 <div class="ov" id="sd" hidden><div class="box">
@@ -123,7 +124,7 @@ function doPost(e){
 <script>
 /* ===== CONFIG: edit this block ===== */
 const CONFIG={
-  sheetsUrl:'https://script.google.com/macros/s/AKfycbwkkO_TKRRzCQ3uHeMXioBE7cxuikZSRpyxOboZYAvlr9S401asFsQ6TmTMwjpv3gW4/exec',
+  sheetsUrl:'https://script.google.com/macros/s/AKfycbywXqk_15WFKJE4iaqQmy5scnf2FP7CWLlj7zkv50Cc0zc4M-qn55WGyHx60V7TBHQJ/exec',
   // One entry per bucket. Add as many iDrive accounts / buckets as you like.
   // Leave accessKey/secretKey empty for public-read buckets (recommended on a public repo).
   sources:[
@@ -136,7 +137,7 @@ const CONFIG={
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const IMG=/\.(jpe?g|png|webp|avif|gif)$/i,MED=/\.(mp4|m4v|webm|mov|mkv|mp3|m4a)$/i,nat=(a,b)=>a.localeCompare(b,undefined,{numeric:true});
 const S={rank:0,list:new Set(),prog:{},items:[],media:{},view:'home',q:'',tag:''};
-let sess=JSON.parse(localStorage.nfSess||'null'),cur=null,last=0;const cache={};
+let sess=JSON.parse(localStorage.nfSess||'null'),cur=null,last=0,DEMO=false;const cache={};
 
 /* ---------- S3 (path-style, SigV4 query signing when keys are given) ---------- */
 const te=new TextEncoder(),hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
@@ -156,7 +157,7 @@ async function s3url(s,key,q={}){
   const qs=Object.keys(P).sort().map(k=>enc(k)+'='+enc(P[k])).join('&');
   return ep+path+(qs?'?'+qs:'');
 }
-const url=(i,key)=>cache[i+key]??=s3url(CONFIG.sources[i],key);
+const url=(i,key)=>DEMO?Promise.resolve(key):cache[i+key]??=s3url(CONFIG.sources[i],key);
 async function listAll(s,prefix){
   const out=[];let tok;
   do{const q={'list-type':'2',prefix};if(tok)q['continuation-token']=tok;
@@ -195,6 +196,7 @@ const flat=it=>it.type=='movie'?[it.mv]:it.seasons.flatMap(se=>se.eps);
 
 /* ---------- Google Sheets (via Apps Script) ---------- */
 async function api(b){
+  if(DEMO)return demoApi(b);
   const r=await fetch(CONFIG.sheetsUrl,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({...sess,...b})});
   const t=await r.text();
   try{return JSON.parse(t)}catch(e){throw new Error('the script returned a web page, not data. Set "Who has access" to Anyone, redeploy, and check the script has no errors')}
@@ -303,13 +305,36 @@ $('#q').oninput=e=>{S.q=e.target.value;S.tag='';render()};
 $('#th').onclick=()=>{const t=document.documentElement.dataset.theme=='dark'?'light':'dark';document.documentElement.dataset.theme=t;localStorage.nfTheme=t};
 document.documentElement.dataset.theme=localStorage.nfTheme||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');
 $('#su').onclick=e=>{e.preventDefault();$('#gasbox').value=$('#gas').textContent;$('#sd').hidden=false};
+$('#tc').onclick=async e=>{e.preventDefault();const o=$('#le');o.textContent='Testing…';
+  try{const r=await fetch(CONFIG.sheetsUrl),t=await r.text();
+    o.textContent=t.trim().startsWith('{')?'Script reachable ('+r.status+'): '+t.slice(0,80):'Got a web page instead of data ('+r.status+'): '+t.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').slice(0,200)}
+  catch(x){o.textContent='Blocked before any reply ('+x.message+'). Page opened from: '+location.protocol+'//'+(location.host||'local file')}};
 $('#so').onclick=()=>{localStorage.removeItem('nfSess');location.reload()};
 $('#lf').onsubmit=async e=>{e.preventDefault();$('#le').textContent='Signing in…';const err=await signIn($('#lu').value.trim(),$('#lp').value);$('#le').textContent=err;if(!err)boot()};
+
+/* ---------- Demo mode (no S3 / no Google Sheet needed) ---------- */
+function demoApi(b){
+  if(b.action=='list'){b.on?S.list.add(b.id):S.list.delete(b.id)}
+  if(b.action=='progress')S.prog[b.id]={t:b.t,d:b.d,u:Date.now()};
+  if(b.action=='clear')delete S.prog[b.id];
+  localStorage.nfDemo=JSON.stringify({l:[...S.list],p:S.prog});
+  return Promise.resolve({ok:true});
+}
+function demoCatalog(){
+  const G='https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/',V=[G+'BigBuckBunny.mp4',G+'ElephantsDream.mp4',G+'Sintel.mp4','https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4'];
+  const pic=(t,h)=>'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 450"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${h},60%,38%)"/><stop offset="1" stop-color="hsl(${h+50},65%,16%)"/></linearGradient></defs><rect width="300" height="450" fill="url(#g)"/><text x="150" y="235" fill="#fff" font-family="sans-serif" font-size="26" font-weight="700" text-anchor="middle">${esc(t)}</text></svg>`);
+  const N=['Arrival','Static','Low Tide','Embers','Crossing','Daybreak'];
+  const show=(name,tags,rank,h,ns)=>({id:'demo:s:'+name,name,type:'show',src:0,tags,rank,img:pic(name,h),seasons:Array.from({length:ns},(_,s)=>({name:'Season '+(s+1),img:pic('Season '+(s+1),h+s*30),eps:[1,2,3].map(n=>({id:`demo:${name}:${s}:${n}`,title:`Ep.${n} "${N[s*3+n-1]}"`,img:pic('Ep.'+n,h+n*15),file:V[(s+n)%3]}))}))});
+  const movie=(name,tags,rank,h,f)=>({id:'demo:m:'+name,name,type:'movie',src:0,tags,rank,img:pic(name,h),seasons:[],mv:{id:'demo:m:'+name+':f',title:name,file:f,img:pic(name,h)}});
+  return [show('Neon Harbor',['Drama','Sci-Fi'],0,200,2),show('Paper Moons',['Anime','Fantasy'],1,320,1),show('Deep Signal',['Thriller','Sci-Fi'],2,10,1),
+    movie('Big Buck Bunny',['Animation','Family'],0,120,V[0]),movie('Flower Time',['Nature','Short'],0,90,V[3]),movie('Sintel',['Fantasy','Animation'],2,260,V[2])];
+}
+$('#dm').onclick=()=>{DEMO=true;const d=JSON.parse(localStorage.nfDemo||'{}');S.rank=1;S.list=new Set(d.l||[]);S.prog=d.p||{};$('#db').hidden=false;boot()};
 
 async function boot(){
   $('#lg').hidden=true;$('#so').hidden=false;
   $('main').innerHTML='<div class="empty">Loading your library…</div>';
-  const res=await Promise.allSettled(CONFIG.sources.map(loadSource));
+  const res=DEMO?[{status:"fulfilled",value:demoCatalog()}]:await Promise.allSettled(CONFIG.sources.map(loadSource));
   S.items=[];res.forEach(r=>r.status=='fulfilled'?S.items.push(...r.value):toast(r.reason.message+' (check CORS and keys)'));
   S.items.forEach(it=>flat(it).forEach(e=>S.media[e.id]={it,ep:e}));
   render();
