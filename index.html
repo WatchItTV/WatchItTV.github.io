@@ -80,7 +80,7 @@ textarea{height:200px;font:12px monospace}.err{color:#ef5350;min-height:1.3em}
   <li>Create a Google Sheet. Add a tab named <b>Accounts</b> with the headers <b>Username, Password, Rank</b>, then one row per person (Rank is a number).</li>
   <li>In the Sheet, open Extensions &rarr; Apps Script, paste the code below, then Deploy &rarr; New deployment &rarr; Web app (Execute as: <b>Me</b>, Who has access: <b>Anyone</b>).</li>
   <li>Copy the Web app URL into <code>CONFIG.sheetsUrl</code> at the top of this file's script. The Watchlist and Progress tabs create themselves.</li>
-  <li>Add each iDrive e2 bucket to <code>CONFIG.sources</code>. Set CORS on every bucket to allow GET from your site's address.</li>
+  <li>Add each iDrive e2 bucket as a row on the <b>Buckets</b> tab (it creates itself): Name, Endpoint, Region, Bucket, AccessKey, SecretKey, and optionally ShowsPrefix and MoviesPrefix. Leave the keys blank for a public bucket. Set CORS on every bucket to allow GET from your site's address.</li>
  </ol>
  <textarea id="gasbox" readonly onclick="this.select()"></textarea>
  <h3>Bucket layout</h3>
@@ -117,7 +117,9 @@ function doPost(e){
   if(b.action!='login')return out({ok:true});
   const list=W.getDataRange().getValues().slice(1).filter(r=>same(r[0],u)).map(r=>r[1]),prog={};
   P.getDataRange().getValues().slice(1).forEach(r=>{if(same(r[0],u))prog[r[1]]={t:r[2],d:r[3],u:r[4]}});
-  return out({ok:true,user:u,rank:Number(a[2])||0,list:list,prog:prog});
+  const B=sh('Buckets',['Name','Endpoint','Region','Bucket','AccessKey','SecretKey','ShowsPrefix','MoviesPrefix']);
+  const sources=B.getDataRange().getValues().slice(1).filter(r=>r[1]&&r[3]).map(r=>({name:String(r[0]),endpoint:String(r[1]).trim(),region:String(r[2]).trim(),bucket:String(r[3]).trim(),accessKey:String(r[4]).trim(),secretKey:String(r[5]).trim(),showsPrefix:String(r[6]||'').trim(),moviesPrefix:String(r[7]||'').trim()}));
+  return out({ok:true,user:u,rank:Number(a[2])||0,list:list,prog:prog,sources:sources});
  }finally{L.releaseLock()}
 }</script>
 
@@ -125,10 +127,11 @@ function doPost(e){
 /* ===== CONFIG: edit this block ===== */
 const CONFIG={
   sheetsUrl:'https://script.google.com/macros/s/AKfycbywXqk_15WFKJE4iaqQmy5scnf2FP7CWLlj7zkv50Cc0zc4M-qn55WGyHx60V7TBHQJ/exec',
+  // Optional fallback. Buckets listed on the sheet's Buckets tab replace this list.
   // One entry per bucket. Add as many iDrive accounts / buckets as you like.
   // Leave accessKey/secretKey empty for public-read buckets (recommended on a public repo).
   sources:[
-    {name:'Account 1',endpoint:'https://s3.ap-northeast-1.idrivee2.com',region:'ap-northeast-1',bucket:'my-bucket',accessKey:'2eqXvtmB5HZxvaH1PmkU',secretKey:'H73vwvOaOdkz7rBPSVt5Z9PqDrGEQuQtHwbsHOH9',showsPrefix:'Shows/',moviesPrefix:'Movies/'}
+    {name:'Account 1',endpoint:'https://s3.ap-northeast-1.idrivee2.com',region:'ap-northeast-1',bucket:'watchittv-1',accessKey:'',secretKey:'',showsPrefix:'Shows/',moviesPrefix:'Movies/'}
     // ,{name:'Account 2',endpoint:'https://s3.eu-central-2.idrivee2.com',region:'eu-central-2',bucket:'other-bucket',accessKey:'',secretKey:''}
   ]
 };
@@ -137,7 +140,7 @@ const CONFIG={
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const IMG=/\.(jpe?g|png|webp|avif|gif)$/i,MED=/\.(mp4|m4v|webm|mov|mkv|mp3|m4a)$/i,nat=(a,b)=>a.localeCompare(b,undefined,{numeric:true});
 const S={rank:0,list:new Set(),prog:{},items:[],media:{},view:'home',q:'',tag:''};
-let sess=JSON.parse(localStorage.nfSess||'null'),cur=null,last=0,DEMO=false;const cache={};
+let sess=JSON.parse(localStorage.nfSess||'null'),cur=null,last=0,DEMO=false,SRC=CONFIG.sources;const cache={};
 
 /* ---------- S3 (path-style, SigV4 query signing when keys are given) ---------- */
 const te=new TextEncoder(),hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
@@ -157,7 +160,7 @@ async function s3url(s,key,q={}){
   const qs=Object.keys(P).sort().map(k=>enc(k)+'='+enc(P[k])).join('&');
   return ep+path+(qs?'?'+qs:'');
 }
-const url=(i,key)=>DEMO?Promise.resolve(key):cache[i+key]??=s3url(CONFIG.sources[i],key);
+const url=(i,key)=>DEMO?Promise.resolve(key):cache[i+key]??=s3url(SRC[i],key);
 async function listAll(s,prefix){
   const out=[];let tok;
   do{const q={'list-type':'2',prefix};if(tok)q['continuation-token']=tok;
@@ -207,6 +210,7 @@ async function signIn(u,p){
     const r=await api({action:'login'});
     if(!r.ok){sess=null;return r.error||'Sign-in failed'}
     S.rank=r.rank;S.list=new Set(r.list);S.prog=r.prog;sess={user:r.user,pass:p};
+    if(r.sources&&r.sources.length)SRC=r.sources.map(x=>({name:x.name,endpoint:/^https?:/.test(x.endpoint)?x.endpoint:'https://'+x.endpoint,region:x.region||'us-east-1',bucket:x.bucket,accessKey:x.accessKey,secretKey:x.secretKey,showsPrefix:x.showsPrefix||'Shows/',moviesPrefix:x.moviesPrefix||'Movies/'}));
     localStorage.nfSess=JSON.stringify(sess);
   }catch(e){sess=null;return 'Could not reach the Google Sheets script: '+e.message}
   return '';
@@ -335,7 +339,7 @@ $('#dm').onclick=()=>{DEMO=true;const d=JSON.parse(localStorage.nfDemo||'{}');S.
 async function boot(){
   $('#lg').hidden=true;$('#so').hidden=false;
   $('main').innerHTML='<div class="empty">Loading your library…</div>';
-  const res=DEMO?[{status:"fulfilled",value:demoCatalog()}]:await Promise.allSettled(CONFIG.sources.map(loadSource));
+  const res=DEMO?[{status:"fulfilled",value:demoCatalog()}]:await Promise.allSettled(SRC.map(loadSource));
   S.items=[];res.forEach(r=>r.status=='fulfilled'?S.items.push(...r.value):toast(r.reason.message+' (check CORS and keys)'));
   S.items.forEach(it=>flat(it).forEach(e=>S.media[e.id]={it,ep:e}));
   render();
