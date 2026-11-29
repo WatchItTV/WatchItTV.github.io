@@ -209,8 +209,8 @@ async function signIn(u,p){
   try{
     const r=await api({action:'login'});
     if(!r.ok){sess=null;return r.error||'Sign-in failed'}
-    S.rank=r.rank;S.list=new Set(r.list);S.prog=r.prog;sess={user:r.user,pass:p};
-    if(r.sources&&r.sources.length)SRC=r.sources.map(x=>({name:x.name,endpoint:/^https?:/.test(x.endpoint)?x.endpoint:'https://'+x.endpoint,region:x.region||'us-east-1',bucket:x.bucket,accessKey:x.accessKey,secretKey:x.secretKey,showsPrefix:x.showsPrefix||'Shows/',moviesPrefix:x.moviesPrefix||'Movies/'}));
+    S.rank=r.rank;S.list=new Set(r.list);S.prog=r.prog;S.srcInfo=r.sources===undefined?'script is the OLD version (no sources field)':(r.sources.length?'from sheet':'Buckets tab empty, misnamed, or rows missing Endpoint/Bucket');sess={user:r.user,pass:p};
+    if(r.sources&&r.sources.length)SRC=r.sources.map(x=>({name:x.name,endpoint:'https://'+String(x.endpoint).trim().replace(/^https?:\/\//,'').replace(/\/+$/,''),region:x.region||'us-east-1',bucket:x.bucket,accessKey:x.accessKey,secretKey:x.secretKey,showsPrefix:x.showsPrefix||'Shows/',moviesPrefix:x.moviesPrefix||'Movies/'}));
     localStorage.nfSess=JSON.stringify(sess);
   }catch(e){sess=null;return 'Could not reach the Google Sheets script: '+e.message}
   return '';
@@ -340,7 +340,7 @@ async function boot(){
   $('#lg').hidden=true;$('#so').hidden=false;
   $('main').innerHTML='<div class="empty">Loading your library…</div>';
   const res=DEMO?[{status:"fulfilled",value:demoCatalog()}]:await Promise.allSettled(SRC.map(loadSource));
-  S.items=[];res.forEach((r,i)=>r.status=='fulfilled'?S.items.push(...r.value):toast((SRC[i].name||'Bucket')+': '+r.reason.message+' | page origin: '+location.origin+' | endpoint: '+SRC[i].endpoint+' | bucket: '+SRC[i].bucket+' | keys: '+(SRC[i].accessKey?'set':'EMPTY'),20000));
+  S.items=[];res.forEach((r,i)=>r.status=='fulfilled'?S.items.push(...r.value):toast((SRC[i].name||'Bucket')+': '+r.reason.message+' | page origin: '+location.origin+' | endpoint: '+SRC[i].endpoint+' | bucket: '+SRC[i].bucket+' | keys: '+(SRC[i].accessKey?'set':'EMPTY')+' | source: '+S.srcInfo,20000));
   S.items.forEach(it=>flat(it).forEach(e=>S.media[e.id]={it,ep:e}));
   render();
 }
