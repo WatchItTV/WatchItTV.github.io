@@ -217,7 +217,7 @@ async function signIn(u,p){
 }
 
 /* ---------- UI ---------- */
-function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,3500)}
+function toast(t,ms=3500){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,ms)}
 async function img(el,i,key){if(!key)return el.remove();el.onerror=()=>el.remove();el.src=await url(i,key)}
 const pct=id=>{const p=S.prog[id];return p&&p.d?Math.min(100,p.t/p.d*100):0};
 const bar=id=>S.prog[id]?`<div class="bar"><i style="width:${pct(id)}%"></i></div>`:'';
@@ -340,7 +340,7 @@ async function boot(){
   $('#lg').hidden=true;$('#so').hidden=false;
   $('main').innerHTML='<div class="empty">Loading your library…</div>';
   const res=DEMO?[{status:"fulfilled",value:demoCatalog()}]:await Promise.allSettled(SRC.map(loadSource));
-  S.items=[];res.forEach(r=>r.status=='fulfilled'?S.items.push(...r.value):toast(r.reason.message+' (check CORS and keys)'));
+  S.items=[];res.forEach((r,i)=>r.status=='fulfilled'?S.items.push(...r.value):toast((SRC[i].name||'Bucket')+': '+r.reason.message+' | page origin: '+location.origin+' | endpoint: '+SRC[i].endpoint+' | bucket: '+SRC[i].bucket+' | keys: '+(SRC[i].accessKey?'set':'EMPTY'),20000));
   S.items.forEach(it=>flat(it).forEach(e=>S.media[e.id]={it,ep:e}));
   render();
 }
