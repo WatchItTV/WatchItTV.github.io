@@ -6,12 +6,18 @@
 :root{--bg:#0f1220;--panel:#181c2e;--fg:#eef0f7;--mut:#8f95ad;--ac:#f2b134;--on:#1a1300;--bd:#2a3050}
 [data-theme=light]{--bg:#eef1f7;--panel:#fff;--fg:#151a2b;--mut:#5f6680;--ac:#b86e00;--on:#fff;--bd:#d5dbe9}
 *{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.4 "Avenir Next","Segoe UI",system-ui,sans-serif}
+body{margin:0;background:var(--bg) var(--bgimg,none) center/cover fixed;color:var(--fg);font:15px/1.4 "Avenir Next","Segoe UI",system-ui,sans-serif}
 button,input,textarea{font:inherit;color:inherit}
 button{background:var(--panel);border:1px solid var(--bd);border-radius:8px;padding:8px 14px;cursor:pointer}
+.set{max-width:560px}.set h2{font-size:19px;margin:26px 0 4px}
+.srow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--bd)}
+.mutp{color:var(--mut);margin:10px 0}
+.rk2{background:var(--ac);color:var(--on);border-radius:4px;padding:1px 7px;font-size:12px;font-weight:700;margin-left:4px}
+#me{border-radius:20px;padding:6px 12px}
+select{background:var(--panel);color:var(--fg);border:1px solid var(--bd);border-radius:8px;padding:8px 10px;font:inherit}
 button:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 button.p{background:var(--ac);border-color:var(--ac);color:var(--on);font-weight:700}
-header{position:sticky;top:0;z-index:5;display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:10px 20px;background:var(--bg);border-bottom:1px solid var(--bd)}
+header{position:sticky;top:0;z-index:5;display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:10px 20px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--bd)}
 .logo{width:130px;height:42px;display:grid;place-items:center}
 .logo img{max-width:100%;max-height:100%}
 .logo .ph{width:100%;height:100%;border:2px dashed var(--bd);border-radius:6px;display:grid;place-items:center;color:var(--mut);font-size:12px}
@@ -56,10 +62,9 @@ textarea{height:200px;font:12px monospace}.err{color:#ef5350;min-height:1.3em}
 
 <header>
  <a class="logo" id="logo"><img src="logo.png" alt="Logo" onload="this.parentNode.classList.add('has')" onerror="this.remove()"><span class="ph">LOGO</span></a>
- <nav id="nav"><button data-v="home">Home</button><button data-v="shows">Shows</button><button data-v="movies">Movies</button><button data-v="list">My List</button></nav>
+ <nav id="nav"><button data-v="home">Home</button><button data-v="shows">Shows</button><button data-v="movies">Movies</button><button data-v="list">My List</button><button data-v="account">Account</button></nav>
  <input id="q" type="search" placeholder="Search titles or tags">
- <button id="th" title="Switch light / dark theme">Theme</button>
- <button id="so" hidden>Sign out</button>
+ <button id="me" hidden title="Open account settings"></button>
 </header>
 <main></main>
 
@@ -73,7 +78,7 @@ textarea{height:200px;font:12px monospace}.err{color:#ef5350;min-height:1.3em}
 
 <div class="ov" id="in" hidden style="background:#000;padding:0;z-index:40"><img src="logo.png" alt="" onerror="this.remove()" style="position:absolute;max-width:240px;max-height:40%"><video id="iv" playsinline oncontextmenu="return false" style="position:relative;max-width:100%;max-height:100%;background:transparent"></video><button id="it" class="p" hidden style="position:absolute;bottom:25%">Tap to play</button><button id="is" style="position:fixed;bottom:20px;right:20px">Skip</button></div>
 <div class="ov" id="dt" hidden><div class="box" id="dbox"></div></div>
-<div class="ov" id="pl" hidden><div style="width:100%"><div class="pb"><button id="pc">Close</button><b id="pt"></b></div><video id="v" controls controlsList="nodownload noremoteplayback" disablePictureInPicture playsinline oncontextmenu="return false"></video></div></div>
+<div class="ov" id="pl" hidden><div style="width:100%"><div class="pb"><button id="pc">Close</button><b id="pt"></b></div><video id="v" controls controlsList="nodownload noremoteplayback" playsinline oncontextmenu="return false"></video></div></div>
 <div id="toast" hidden></div>
 
 <script>
@@ -90,8 +95,26 @@ const CONFIG={
 };
 /* ==================================== */
 
+/* ===== THEMES: edit or add your own =====
+   Each theme has a name, optional light/dark colour sets, and an optional bg (SVG file path or svgBg(...)).
+   bg can be one value, or {dark:'themes/a.svg',light:'themes/b.svg'}. Colours: bg page, panel cards, fg text,
+   mut muted text, ac accent, on text on accent, bd borders. Leave a set out to keep the default colours. */
+const svgBg=b=>'url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">'+b+'</svg>')+'")';
+const THEMES=[
+  {name:'Default'},
+  {name:'Ocean',
+   bg:svgBg('<path d="M0 640Q200 580 400 640T800 640T1200 640T1600 640V900H0Z" fill="#35c4e0" opacity=".12"/><path d="M0 730Q240 670 480 730T960 730T1440 730L1600 720V900H0Z" fill="#35c4e0" opacity=".12"/>'),
+   dark:{bg:'#07151f',panel:'#0e2433',fg:'#e6f4fb',mut:'#7fa3b8',ac:'#35c4e0',on:'#00232b',bd:'#1b3f55'},
+   light:{bg:'#e8f5fa',panel:'#ffffff',fg:'#0b2330',mut:'#4f6f80',ac:'#0b7f99',on:'#ffffff',bd:'#c3dde8'}},
+  {name:'Sunset',
+   bg:svgBg('<circle cx="1250" cy="260" r="230" fill="#ff8a4c" opacity=".16"/><circle cx="1250" cy="260" r="140" fill="#ff8a4c" opacity=".16"/><rect y="560" width="1600" height="340" fill="#ff5e7e" opacity=".07"/>'),
+   dark:{bg:'#1a0f1c',panel:'#2a1830',fg:'#fdeee8',mut:'#b794a6',ac:'#ff8a4c',on:'#2b1200',bd:'#4a2a45'},
+   light:{bg:'#fff3ec',panel:'#ffffff',fg:'#2d1520',mut:'#80566a',ac:'#c4491c',on:'#ffffff',bd:'#f0d3c6'}}
+];
+/* ========================================= */
+
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const IMG=/\.(jpe?g|png|webp|avif|gif)$/i,MED=/\.(mp4|m4v|webm|mov|mkv|mp3|m4a)$/i,nat=(a,b)=>a.localeCompare(b,undefined,{numeric:true});
+const IMG=/\.(jpe?g|png|webp|avif|gif)$/i,MED=/\.(mp4|m4v|webm|mov|mkv|mp3|m4a)$/i,SUB=/\.(vtt|srt)$/i,nat=(a,b)=>a.localeCompare(b,undefined,{numeric:true});
 const S={rank:0,list:new Set(),prog:{},items:[],media:{},view:'home',q:'',tag:''};
 let sess=JSON.parse(localStorage.nfSess||'null'),cur=null,last=0,SRC=CONFIG.sources;const cache={};
 
@@ -132,11 +155,11 @@ async function loadSource(s,i){
       const p=k.slice(pre.length).split('/');if(p.length<2)continue;
       const it=m[p[0]]??={id:`${i}:${type}:${p[0]}`,name:p[0],type,src:i,tags:[],rank:0,seasons:{},mv:type=='movie'?{id:`${i}:m:${p[0]}`,title:p[0]}:null};
       const f=p[p.length-1],im=IMG.test(f),md=MED.test(f);
-      if(p.length==2){if(f.toLowerCase()=='info.json')it.info=k;else if(im)it.img=k;else if(md&&it.mv)it.mv.file=k}
+      if(p.length==2){if(f.toLowerCase()=='info.json')it.info=k;else if(im)it.img=k;else if(md&&it.mv)it.mv.file=k;else if(SUB.test(f)&&it.mv)(it.mv.subs??=[]).push(k)}
       else if(type=='show'){
         const se=it.seasons[p[1]]??={name:p[1],eps:{}};
         if(p.length==3&&im)se.img=k;
-        if(p.length==4){const ep=se.eps[p[2]]??={title:p[2],id:`${i}:e:${p[0]}/${p[1]}/${p[2]}`};if(im)ep.img=k;if(md)ep.file=k}
+        if(p.length==4){const ep=se.eps[p[2]]??={title:p[2],id:`${i}:e:${p[0]}/${p[1]}/${p[2]}`};if(im)ep.img=k;if(md)ep.file=k;if(SUB.test(f))(ep.subs??=[]).push(k)}
       }
     }
     await Promise.all(Object.values(m).map(async it=>{
@@ -183,9 +206,24 @@ function row(m,t,list,pids){
   m.insertAdjacentHTML('beforeend',`<h2 class="r">${esc(t)}</h2>`);
   const r=document.createElement('div');r.className='row';list.forEach((it,n)=>r.append(card(it,pids&&pids[n])));m.append(r);
 }
+function renderAccount(m){
+  const un=S.items.filter(i=>i.rank>S.rank).length,mode=document.documentElement.dataset.theme,cp=(THEMES.find(x=>x.name==localStorage.nfPalette)||THEMES[0]).name;
+  m.innerHTML=`<div class="set"><h2 style="margin-top:8px">Account</h2>
+   <div class="srow"><span>Username</span><b>${esc(sess.user)}</b></div>
+   <div class="srow"><span>Rank</span><span class="rk2">Rank ${S.rank}</span></div>
+   <p class="mutp">You can watch titles up to rank ${S.rank}.${un?` ${un} title${un>1?'s are':' is'} locked at a higher rank.`:''}</p>
+   <h2>Appearance</h2>
+   <div class="srow"><span>Colour theme</span><select id="ts">${THEMES.map(t=>`<option${t.name==cp?' selected':''}>${esc(t.name)}</option>`).join('')}</select></div>
+   <div class="srow"><span>Mode</span><span><button data-m="dark"${mode=='dark'?' class="p"':''}>Dark</button> <button data-m="light"${mode=='light'?' class="p"':''}>Light</button></span></div>
+   <p style="margin-top:24px"><button id="sgn">Sign out</button></p></div>`;
+  $('#ts').onchange=e=>{localStorage.nfPalette=e.target.value;applyTheme()};
+  m.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{setMode(b.dataset.m);renderAccount(m)});
+  $('#sgn').onclick=signOut;
+}
 function render(){
   const m=$('main'),q=S.q.trim().toLowerCase(),v=S.view;m.innerHTML='';
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v==v&&!q));
+  if(v=='account'&&!q){renderAccount(m);return}
   let L=S.items;
   if(q)L=L.filter(i=>(i.name+' '+i.tags.join(' ')).toLowerCase().includes(q));
   else if(v=='shows')L=L.filter(i=>i.type=='show');
@@ -224,6 +262,18 @@ function openItem(it){
   $('#wl').onclick=()=>{const on=!S.list.has(it.id);on?S.list.add(it.id):S.list.delete(it.id);api({action:'list',id:it.id,on}).catch(()=>toast('Could not save My List'));openItem(it);render()};
   $('#dt').hidden=false;
 }
+async function addSubs(x,v){
+  v.querySelectorAll('track').forEach(t=>{URL.revokeObjectURL(t.src);t.remove()});
+  for(const k of x.ep.subs||[])try{
+    let t=(await(await fetch(await url(x.it.src,k))).text()).replace(/^\uFEFF/,'');
+    if(/\.srt$/i.test(k))t='WEBVTT\n\n'+t.replace(/\r/g,'').replace(/(\d\d:\d\d:\d\d),(\d{3})/g,'$1.$2');
+    const c=(k.match(/\.([a-z]{2,3}(?:-[A-Za-z]+)?)\.(?:vtt|srt)$/i)||[])[1];let lb='Subtitles';
+    if(c)try{lb=new Intl.DisplayNames(['en'],{type:'language'}).of(c)}catch(e){lb=c}
+    if(cur!==x)return;
+    const tr=document.createElement('track');tr.kind='subtitles';tr.label=lb;if(c)tr.srclang=c;
+    tr.src=URL.createObjectURL(new Blob([t],{type:'text/vtt'}));v.append(tr);
+  }catch(e){}
+}
 async function play(id){
   const x=S.media[id];if(!x)return;
   if(x.it.rank>S.rank)return toast(`Requires rank ${x.it.rank}. Your rank is ${S.rank}.`);
@@ -233,14 +283,14 @@ async function play(id){
   v.poster=x.ep.img?await url(x.it.src,x.ep.img):(x.it.img?await url(x.it.src,x.it.img):'');
   v.src=await url(x.it.src,x.ep.file);
   const p=S.prog[id];v.onloadedmetadata=()=>{if(p&&p.t<v.duration-300)v.currentTime=p.t};
-  $('#pl').hidden=false;v.play().catch(()=>{});
+  $('#pl').hidden=false;v.play().catch(()=>{});addSubs(x,v);
 }
 function save(){
   const v=$('#v');if(!cur||!v.duration)return;const id=cur.ep.id,rem=v.duration-v.currentTime;
   if(rem<=300){if(S.prog[id]){delete S.prog[id];api({action:'clear',id}).catch(()=>{})}return}
   S.prog[id]={t:v.currentTime,d:v.duration,u:Date.now()};api({action:'progress',id,t:Math.floor(v.currentTime),d:Math.floor(v.duration)}).catch(()=>{});
 }
-function closePlayer(){const v=$('#v');save();v.pause();v.removeAttribute('src');v.load();$('#pl').hidden=true;cur=null;render();if(!$('#dt').hidden&&0)0}
+function closePlayer(){const v=$('#v');save();v.querySelectorAll('track').forEach(t=>t.remove());v.pause();v.removeAttribute('src');v.load();$('#pl').hidden=true;cur=null;render();if(!$('#dt').hidden&&0)0}
 $('#v').ontimeupdate=()=>{if(Date.now()-last>60000){last=Date.now();save()}};
 $('#v').onpause=()=>{if(!$('#v').ended)save()};
 $('#v').onended=()=>{
@@ -259,9 +309,19 @@ document.addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{if(e.key=='Escape'){if(!$('#pl').hidden)closePlayer();else document.querySelectorAll('.ov:not(#lg):not(#in)').forEach(o=>o.hidden=true)}});
 $('#nav').onclick=e=>{const b=e.target.closest('button');if(b){S.view=b.dataset.v;S.tag='';S.q='';$('#q').value='';render()}};
 $('#q').oninput=e=>{S.q=e.target.value;S.tag='';render()};
-$('#th').onclick=()=>{const t=document.documentElement.dataset.theme=='dark'?'light':'dark';document.documentElement.dataset.theme=t;localStorage.nfTheme=t};
+function applyTheme(){
+  const t=THEMES.find(x=>x.name==localStorage.nfPalette)||THEMES[0],mode=document.documentElement.dataset.theme,st=document.documentElement.style;
+  ['bg','panel','fg','mut','ac','on','bd','bgimg'].forEach(k=>st.removeProperty('--'+k));
+  const v=t[mode];if(v)Object.entries(v).forEach(([k,x])=>st.setProperty('--'+k,x));
+  let b=t.bg;if(b&&typeof b=='object')b=b[mode];
+  if(b)st.setProperty('--bgimg',/^(url|linear-gradient|radial-gradient)/.test(b)?b:'url("'+b+'")');
+}
 document.documentElement.dataset.theme=localStorage.nfTheme||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');
-$('#so').onclick=()=>{localStorage.removeItem('nfSess');location.reload()};
+applyTheme();
+function signOut(){localStorage.removeItem('nfSess');location.reload()}
+function setMode(t){document.documentElement.dataset.theme=t;localStorage.nfTheme=t;applyTheme()}
+function updateMe(){const m=$('#me');m.hidden=false;m.innerHTML=esc(sess.user)+' <span class="rk2">Rank '+S.rank+'</span>'}
+$('#me').onclick=()=>{S.view='account';S.q='';$('#q').value='';render()};
 $('#lf').onsubmit=async e=>{e.preventDefault();$('#le').textContent='Signing in…';const err=await signIn($('#lu').value.trim(),$('#lp').value);$('#le').textContent=err;if(!err)boot()};
 
 async function intro(){
@@ -275,7 +335,7 @@ async function intro(){
   }
 }
 async function boot(){
-  $('#lg').hidden=true;$('#so').hidden=false;
+  $('#lg').hidden=true;updateMe();
   $('main').innerHTML='<div class="empty">Loading your library…</div>';
   const res=await Promise.allSettled(SRC.map(loadSource));
   S.items=[];res.forEach((r,i)=>r.status=='fulfilled'?S.items.push(...r.value):toast((SRC[i].name||'Bucket')+': '+r.reason.message+' | page origin: '+location.origin+' | endpoint: '+SRC[i].endpoint+' | bucket: '+SRC[i].bucket+' | keys: '+(SRC[i].accessKey?'set':'EMPTY')+' | source: '+S.srcInfo,20000));
