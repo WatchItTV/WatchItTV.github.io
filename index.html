@@ -59,7 +59,7 @@ textarea{height:200px;font:12px monospace}.err{color:#ef5350;min-height:1.3em}
  <nav id="nav"><button data-v="home">Home</button><button data-v="shows">Shows</button><button data-v="movies">Movies</button><button data-v="list">My List</button></nav>
  <input id="q" type="search" placeholder="Search titles or tags">
  <button id="th" title="Switch light / dark theme">Theme</button>
- <span id="db" class="tag" hidden>Demo mode</span><button id="so" hidden>Sign out</button>
+ <button id="so" hidden>Sign out</button>
 </header>
 <main></main>
 
@@ -69,59 +69,11 @@ textarea{height:200px;font:12px monospace}.err{color:#ef5350;min-height:1.3em}
  <input id="lp" type="password" placeholder="Password" autocomplete="current-password" required>
  <div class="err" id="le"></div>
  <button class="p" style="width:100%">Sign in</button>
- <button type="button" id="dm" style="width:100%;margin-top:8px">Try demo mode</button>
- <p style="text-align:center;margin:14px 0 0"><a href="#" id="su" style="color:var(--mut)">Setup guide</a> &nbsp;·&nbsp; <a href="#" id="tc" style="color:var(--mut)">Test connection</a></p>
 </form></div>
-
-<div class="ov" id="sd" hidden><div class="box">
- <button class="x" data-close>Close</button>
- <h2 style="margin-top:0">Setup guide</h2>
- <ol>
-  <li>Create a Google Sheet. Add a tab named <b>Accounts</b> with the headers <b>Username, Password, Rank</b>, then one row per person (Rank is a number).</li>
-  <li>In the Sheet, open Extensions &rarr; Apps Script, paste the code below, then Deploy &rarr; New deployment &rarr; Web app (Execute as: <b>Me</b>, Who has access: <b>Anyone</b>).</li>
-  <li>Copy the Web app URL into <code>CONFIG.sheetsUrl</code> at the top of this file's script. The Watchlist and Progress tabs create themselves.</li>
-  <li>Add each iDrive e2 bucket as a row on the <b>Buckets</b> tab (it creates itself): Name, Endpoint, Region, Bucket, AccessKey, SecretKey, and optionally ShowsPrefix and MoviesPrefix. Leave the keys blank for a public bucket. Set CORS on every bucket to allow GET from your site's address.</li>
- </ol>
- <textarea id="gasbox" readonly onclick="this.select()"></textarea>
- <h3>Bucket layout</h3>
- <pre style="white-space:pre-wrap;font-size:12px;color:var(--mut)">Shows/Show Name/info.json        {"tags":["Anime","Action"],"rank":1}
-Shows/Show Name/cover.jpg        (2:3, any image file in the folder)
-Shows/Show Name/Season 1/cover.jpg
-Shows/Show Name/Season 1/Ep.1 "Pilot"/cover.jpg
-Shows/Show Name/Season 1/Ep.1 "Pilot"/Ep.1 "Pilot".mp4
-Movies/Movie Name/info.json
-Movies/Movie Name/poster.jpg
-Movies/Movie Name/Movie Name.mp4</pre>
-</div></div>
 
 <div class="ov" id="dt" hidden><div class="box" id="dbox"></div></div>
 <div class="ov" id="pl" hidden><div style="width:100%"><div class="pb"><button id="pc">Close</button><b id="pt"></b></div><video id="v" controls playsinline></video></div></div>
 <div id="toast" hidden></div>
-
-<script type="text/plain" id="gas">const SS=SpreadsheetApp.getActive();
-const sh=(n,h)=>{let s=SS.getSheetByName(n);if(!s){s=SS.insertSheet(n);s.appendRow(h)}return s};
-const out=o=>ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
-const same=(a,b)=>String(a).toLowerCase()==String(b).toLowerCase();
-const find=(s,u,id)=>{const v=s.getDataRange().getValues();for(let i=1;i<v.length;i++)if(same(v[i][0],u)&&v[i][1]==id)return i+1;return 0};
-function doGet(){return out({ok:true})}
-function doPost(e){
- const b=JSON.parse(e.postData.contents),L=LockService.getScriptLock();L.waitLock(20000);
- try{
-  const A=sh('Accounts',['Username','Password','Rank']),W=sh('Watchlist',['Username','Id']),P=sh('Progress',['Username','Id','Seconds','Duration','Updated']);
-  const a=A.getDataRange().getValues().slice(1).find(r=>r[0]!==''&&same(r[0],b.user)&&String(r[1])==String(b.pass));
-  if(!a)return out({ok:false,error:'Wrong username or password'});
-  const u=String(a[0]);
-  if(b.action=='list'){const r=find(W,u,b.id);if(b.on&&!r)W.appendRow([u,b.id]);if(!b.on&&r)W.deleteRow(r)}
-  if(b.action=='progress'){const r=find(P,u,b.id),row=[u,b.id,b.t,b.d,Date.now()];r?P.getRange(r,1,1,5).setValues([row]):P.appendRow(row)}
-  if(b.action=='clear'){const r=find(P,u,b.id);if(r)P.deleteRow(r)}
-  if(b.action!='login')return out({ok:true});
-  const list=W.getDataRange().getValues().slice(1).filter(r=>same(r[0],u)).map(r=>r[1]),prog={};
-  P.getDataRange().getValues().slice(1).forEach(r=>{if(same(r[0],u))prog[r[1]]={t:r[2],d:r[3],u:r[4]}});
-  const B=sh('Buckets',['Name','Endpoint','Region','Bucket','AccessKey','SecretKey','ShowsPrefix','MoviesPrefix']);
-  const sources=B.getDataRange().getValues().slice(1).filter(r=>r[1]&&r[3]).map(r=>({name:String(r[0]),endpoint:String(r[1]).trim(),region:String(r[2]).trim(),bucket:String(r[3]).trim(),accessKey:String(r[4]).trim(),secretKey:String(r[5]).trim(),showsPrefix:String(r[6]||'').trim(),moviesPrefix:String(r[7]||'').trim()}));
-  return out({ok:true,user:u,rank:Number(a[2])||0,list:list,prog:prog,sources:sources});
- }finally{L.releaseLock()}
-}</script>
 
 <script>
 /* ===== CONFIG: edit this block ===== */
@@ -140,7 +92,7 @@ const CONFIG={
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const IMG=/\.(jpe?g|png|webp|avif|gif)$/i,MED=/\.(mp4|m4v|webm|mov|mkv|mp3|m4a)$/i,nat=(a,b)=>a.localeCompare(b,undefined,{numeric:true});
 const S={rank:0,list:new Set(),prog:{},items:[],media:{},view:'home',q:'',tag:''};
-let sess=JSON.parse(localStorage.nfSess||'null'),cur=null,last=0,DEMO=false,SRC=CONFIG.sources;const cache={};
+let sess=JSON.parse(localStorage.nfSess||'null'),cur=null,last=0,SRC=CONFIG.sources;const cache={};
 
 /* ---------- S3 (path-style, SigV4 query signing when keys are given) ---------- */
 const te=new TextEncoder(),hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
@@ -160,7 +112,7 @@ async function s3url(s,key,q={}){
   const qs=Object.keys(P).sort().map(k=>enc(k)+'='+enc(P[k])).join('&');
   return ep+path+(qs?'?'+qs:'');
 }
-const url=(i,key)=>DEMO?Promise.resolve(key):cache[i+key]??=s3url(SRC[i],key);
+const url=(i,key)=>cache[i+key]??=s3url(SRC[i],key);
 async function listAll(s,prefix){
   const out=[];let tok;
   do{const q={'list-type':'2',prefix};if(tok)q['continuation-token']=tok;
@@ -199,7 +151,6 @@ const flat=it=>it.type=='movie'?[it.mv]:it.seasons.flatMap(se=>se.eps);
 
 /* ---------- Google Sheets (via Apps Script) ---------- */
 async function api(b){
-  if(DEMO)return demoApi(b);
   const r=await fetch(CONFIG.sheetsUrl,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({...sess,...b})});
   const t=await r.text();
   try{return JSON.parse(t)}catch(e){throw new Error('the script returned a web page, not data. Set "Who has access" to Anyone, redeploy, and check the script has no errors')}
@@ -246,7 +197,7 @@ function render(){
     const c={};L.forEach(i=>i.tags.forEach(t=>c[t]=(c[t]||0)+1));
     Object.keys(c).sort((a,b)=>c[b]-c[a]).slice(0,8).forEach(t=>row(m,t,L.filter(i=>i.tags.includes(t))));
     row(m,'All titles',L);
-    if(!L.length)m.innerHTML='<div class="empty">No titles found. Check your bucket settings in the Setup guide.</div>';
+    if(!L.length)m.innerHTML='<div class="empty">No titles found. Check the Buckets tab in your sheet and that your folders are inside Shows/ and Movies/.</div>';
     return;
   }
   const tags=[...new Set(L.flatMap(i=>i.tags))].sort(nat);
@@ -289,7 +240,7 @@ function save(){
   S.prog[id]={t:v.currentTime,d:v.duration,u:Date.now()};api({action:'progress',id,t:Math.floor(v.currentTime),d:Math.floor(v.duration)}).catch(()=>{});
 }
 function closePlayer(){const v=$('#v');save();v.pause();v.removeAttribute('src');v.load();$('#pl').hidden=true;cur=null;render();if(!$('#dt').hidden&&0)0}
-$('#v').ontimeupdate=()=>{if(Date.now()-last>10000){last=Date.now();save()}};
+$('#v').ontimeupdate=()=>{if(Date.now()-last>60000){last=Date.now();save()}};
 $('#v').onpause=()=>{if(!$('#v').ended)save()};
 $('#v').onended=()=>{
   const x=cur,fl=flat(x.it),n=fl.slice(fl.findIndex(e=>e.id==x.ep.id)+1).find(e=>e.file);
@@ -309,37 +260,13 @@ $('#nav').onclick=e=>{const b=e.target.closest('button');if(b){S.view=b.dataset.
 $('#q').oninput=e=>{S.q=e.target.value;S.tag='';render()};
 $('#th').onclick=()=>{const t=document.documentElement.dataset.theme=='dark'?'light':'dark';document.documentElement.dataset.theme=t;localStorage.nfTheme=t};
 document.documentElement.dataset.theme=localStorage.nfTheme||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');
-$('#su').onclick=e=>{e.preventDefault();$('#gasbox').value=$('#gas').textContent;$('#sd').hidden=false};
-$('#tc').onclick=async e=>{e.preventDefault();const o=$('#le');o.textContent='Testing…';
-  try{const r=await fetch(CONFIG.sheetsUrl),t=await r.text();
-    o.textContent=t.trim().startsWith('{')?'Script reachable ('+r.status+'): '+t.slice(0,80):'Got a web page instead of data ('+r.status+'): '+t.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').slice(0,200)}
-  catch(x){o.textContent='Blocked before any reply ('+x.message+'). Page opened from: '+location.protocol+'//'+(location.host||'local file')}};
 $('#so').onclick=()=>{localStorage.removeItem('nfSess');location.reload()};
 $('#lf').onsubmit=async e=>{e.preventDefault();$('#le').textContent='Signing in…';const err=await signIn($('#lu').value.trim(),$('#lp').value);$('#le').textContent=err;if(!err)boot()};
-
-/* ---------- Demo mode (no S3 / no Google Sheet needed) ---------- */
-function demoApi(b){
-  if(b.action=='list'){b.on?S.list.add(b.id):S.list.delete(b.id)}
-  if(b.action=='progress')S.prog[b.id]={t:b.t,d:b.d,u:Date.now()};
-  if(b.action=='clear')delete S.prog[b.id];
-  localStorage.nfDemo=JSON.stringify({l:[...S.list],p:S.prog});
-  return Promise.resolve({ok:true});
-}
-function demoCatalog(){
-  const G='https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/',V=[G+'BigBuckBunny.mp4',G+'ElephantsDream.mp4',G+'Sintel.mp4','https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4'];
-  const pic=(t,h)=>'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 450"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${h},60%,38%)"/><stop offset="1" stop-color="hsl(${h+50},65%,16%)"/></linearGradient></defs><rect width="300" height="450" fill="url(#g)"/><text x="150" y="235" fill="#fff" font-family="sans-serif" font-size="26" font-weight="700" text-anchor="middle">${esc(t)}</text></svg>`);
-  const N=['Arrival','Static','Low Tide','Embers','Crossing','Daybreak'];
-  const show=(name,tags,rank,h,ns)=>({id:'demo:s:'+name,name,type:'show',src:0,tags,rank,img:pic(name,h),seasons:Array.from({length:ns},(_,s)=>({name:'Season '+(s+1),img:pic('Season '+(s+1),h+s*30),eps:[1,2,3].map(n=>({id:`demo:${name}:${s}:${n}`,title:`Ep.${n} "${N[s*3+n-1]}"`,img:pic('Ep.'+n,h+n*15),file:V[(s+n)%3]}))}))});
-  const movie=(name,tags,rank,h,f)=>({id:'demo:m:'+name,name,type:'movie',src:0,tags,rank,img:pic(name,h),seasons:[],mv:{id:'demo:m:'+name+':f',title:name,file:f,img:pic(name,h)}});
-  return [show('Neon Harbor',['Drama','Sci-Fi'],0,200,2),show('Paper Moons',['Anime','Fantasy'],1,320,1),show('Deep Signal',['Thriller','Sci-Fi'],2,10,1),
-    movie('Big Buck Bunny',['Animation','Family'],0,120,V[0]),movie('Flower Time',['Nature','Short'],0,90,V[3]),movie('Sintel',['Fantasy','Animation'],2,260,V[2])];
-}
-$('#dm').onclick=()=>{DEMO=true;const d=JSON.parse(localStorage.nfDemo||'{}');S.rank=1;S.list=new Set(d.l||[]);S.prog=d.p||{};$('#db').hidden=false;boot()};
 
 async function boot(){
   $('#lg').hidden=true;$('#so').hidden=false;
   $('main').innerHTML='<div class="empty">Loading your library…</div>';
-  const res=DEMO?[{status:"fulfilled",value:demoCatalog()}]:await Promise.allSettled(SRC.map(loadSource));
+  const res=await Promise.allSettled(SRC.map(loadSource));
   S.items=[];res.forEach((r,i)=>r.status=='fulfilled'?S.items.push(...r.value):toast((SRC[i].name||'Bucket')+': '+r.reason.message+' | page origin: '+location.origin+' | endpoint: '+SRC[i].endpoint+' | bucket: '+SRC[i].bucket+' | keys: '+(SRC[i].accessKey?'set':'EMPTY')+' | source: '+S.srcInfo,20000));
   S.items.forEach(it=>flat(it).forEach(e=>S.media[e.id]={it,ep:e}));
   render();
