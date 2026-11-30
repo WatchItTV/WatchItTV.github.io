@@ -71,8 +71,9 @@ textarea{height:200px;font:12px monospace}.err{color:#ef5350;min-height:1.3em}
  <button class="p" style="width:100%">Sign in</button>
 </form></div>
 
+<div class="ov" id="in" hidden style="background:#000;padding:0;z-index:40"><img src="logo.png" alt="" onerror="this.remove()" style="position:absolute;max-width:240px;max-height:40%"><video id="iv" playsinline oncontextmenu="return false" style="position:relative;max-width:100%;max-height:100%;background:transparent"></video><button id="it" class="p" hidden style="position:absolute;bottom:25%">Tap to play</button><button id="is" style="position:fixed;bottom:20px;right:20px">Skip</button></div>
 <div class="ov" id="dt" hidden><div class="box" id="dbox"></div></div>
-<div class="ov" id="pl" hidden><div style="width:100%"><div class="pb"><button id="pc">Close</button><b id="pt"></b></div><video id="v" controls playsinline></video></div></div>
+<div class="ov" id="pl" hidden><div style="width:100%"><div class="pb"><button id="pc">Close</button><b id="pt"></b></div><video id="v" controls controlsList="nodownload noremoteplayback" disablePictureInPicture playsinline oncontextmenu="return false"></video></div></div>
 <div id="toast" hidden></div>
 
 <script>
@@ -252,10 +253,10 @@ $('#pc').onclick=closePlayer;
 /* ---------- wiring ---------- */
 document.addEventListener('click',e=>{
   if(e.target.closest('[data-close]'))e.target.closest('.ov').hidden=true;
-  else if(e.target.classList.contains('ov')&&e.target.id!='lg'&&e.target.id!='pl')e.target.hidden=true;
+  else if(e.target.classList.contains('ov')&&e.target.id!='lg'&&e.target.id!='pl'&&e.target.id!='in')e.target.hidden=true;
   const p=e.target.closest('[data-p]');if(p&&!p.disabled)play(p.dataset.p);
 });
-document.addEventListener('keydown',e=>{if(e.key=='Escape'){if(!$('#pl').hidden)closePlayer();else document.querySelectorAll('.ov:not(#lg)').forEach(o=>o.hidden=true)}});
+document.addEventListener('keydown',e=>{if(e.key=='Escape'){if(!$('#pl').hidden)closePlayer();else document.querySelectorAll('.ov:not(#lg):not(#in)').forEach(o=>o.hidden=true)}});
 $('#nav').onclick=e=>{const b=e.target.closest('button');if(b){S.view=b.dataset.v;S.tag='';S.q='';$('#q').value='';render()}};
 $('#q').oninput=e=>{S.q=e.target.value;S.tag='';render()};
 $('#th').onclick=()=>{const t=document.documentElement.dataset.theme=='dark'?'light':'dark';document.documentElement.dataset.theme=t;localStorage.nfTheme=t};
@@ -263,6 +264,16 @@ document.documentElement.dataset.theme=localStorage.nfTheme||(matchMedia('(prefe
 $('#so').onclick=()=>{localStorage.removeItem('nfSess');location.reload()};
 $('#lf').onsubmit=async e=>{e.preventDefault();$('#le').textContent='Signing in…';const err=await signIn($('#lu').value.trim(),$('#lp').value);$('#le').textContent=err;if(!err)boot()};
 
+async function intro(){
+  for(const f of ['intro.mp4','intro.webm','intro.mp3']){
+    let ok=false;try{ok=(await fetch(f,{method:'HEAD'})).ok}catch(e){}
+    if(!ok)continue;
+    return new Promise(done=>{
+      const o=$('#in'),v=$('#iv'),end=()=>{$('#it').hidden=true;o.hidden=true;v.pause();v.removeAttribute('src');done()};
+      v.onended=end;v.onerror=end;$('#is').onclick=end;v.src=f;o.hidden=false;$('#it').onclick=()=>{$('#it').hidden=true;v.play().catch(end)};v.play().catch(()=>{$('#it').hidden=false});
+    });
+  }
+}
 async function boot(){
   $('#lg').hidden=true;$('#so').hidden=false;
   $('main').innerHTML='<div class="empty">Loading your library…</div>';
@@ -272,7 +283,8 @@ async function boot(){
   render();
 }
 (async()=>{
-  if(sess){const err=await signIn(sess.user,sess.pass);if(!err)return boot()}
-  $('#lg').hidden=false;
+  const ip=intro();
+  if(sess){const err=await signIn(sess.user,sess.pass);if(!err){await ip;return boot()}}
+  await ip;$('#lg').hidden=false;
 })();
 </script></body></html>
