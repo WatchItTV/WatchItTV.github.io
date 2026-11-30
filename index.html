@@ -164,7 +164,7 @@ const url=(i,key)=>DEMO?Promise.resolve(key):cache[i+key]??=s3url(SRC[i],key);
 async function listAll(s,prefix){
   const out=[];let tok;
   do{const q={'list-type':'2',prefix};if(tok)q['continuation-token']=tok;
-    const r=await fetch(await s3url(s,'',q));if(!r.ok)throw new Error(s.name+': list failed ('+r.status+')');
+    const r=await fetch(await s3url(s,'',q));if(!r.ok){const t=await r.text(),c=(t.match(/<Code>(.*?)<\/Code>/)||[])[1],m=(t.match(/<Message>(.*?)<\/Message>/)||[])[1];throw new Error('list failed ('+r.status+') '+(c||'')+(m?': '+m:''))}
     const x=new DOMParser().parseFromString(await r.text(),'text/xml');
     x.querySelectorAll('Contents > Key').forEach(k=>out.push(k.textContent));
     tok=x.querySelector('NextContinuationToken')?.textContent;
