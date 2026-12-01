@@ -297,7 +297,7 @@ $('#q').oninput=e=>{S.q=e.target.value;S.tag='';render()};
 document.documentElement.dataset.theme=localStorage.nfTheme||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');
 applyTheme();
 let PAL=[{name:'Default',id:'default'}];
-fetch('themes/themes.json').then(r=>r.json()).then(j=>{if(Array.isArray(j)&&j.length)PAL=j}).catch(()=>{});
+fetch('themes/themes.json').then(r=>r.text()).then(t=>JSON.parse(t.replace(/,\s*([\]}])/g,'$1'))).then(j=>{if(Array.isArray(j)&&j.length)PAL=j}).catch(()=>{});
 /*THEME-ENGINE-START*/
 let THEME=null;
 const LAYER_KINDS=['solid','gradient','radial','dots','grid','stripes','checker','image','scatter','stars','bubbles','confetti','diamonds','waves','zigzag','crosses','noise'];
