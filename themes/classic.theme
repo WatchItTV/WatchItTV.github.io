@@ -1,0 +1,19 @@
+name = Classic
+
+[dark]
+background  = #0f1220   // page colour (layers go on top of it)
+panel       = #181c2e   // cards, buttons, pop-ups
+text        = #eef0f7   // main text
+muted       = #8f95ad   // smaller, muted text
+accent      = #f2b134   // active tab, rank badges, progress bars, Play button
+accent-text = #1a1300   // text that sits on the accent colour
+border      = #2a3050   // borders
+
+[light]
+background  = #eef1f7
+panel       = #ffffff
+text        = #151a2b
+muted       = #5f6680
+accent      = #b86e00
+accent-text = #ffffff
+border      = #d5dbe9

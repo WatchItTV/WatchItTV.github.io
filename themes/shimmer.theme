@@ -1,0 +1,23 @@
+name = Shimmer
+
+[dark]
+background = #220135
+panel = #33aa884f
+text = #ffffff
+muted = #b79fcf
+accent = #3a8b
+accent-text = #ffffff
+border = #4b2f6b
+gradient 160 #220135 #33aa88
+scatter #ffd700 14% 26
+
+[light]
+background = #aa89ff
+panel = #33aa884f
+text = #000000
+muted = #000000
+accent = #3a8b
+accent-text = #000000
+border = #4b2f6b
+gradient 160 #aa89ff #33aa88
+scatter #ffd700 40% 26

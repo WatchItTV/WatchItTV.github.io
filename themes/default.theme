@@ -1,0 +1,21 @@
+name = Default
+
+[dark]
+background = #200000
+panel = #333333
+text = #ffffff
+muted = #b79fcf
+accent = #3a8b
+accent-text = #ffffff
+border = #4b2f6b
+gradient 180 #000000 #601000
+
+[light]
+background = #922000
+panel = #ff777788
+text = #000000
+muted = #000000
+accent = #3a8b
+accent-text = #000000
+border = #4b2f6b
+gradient 180 #ffffff #f34000

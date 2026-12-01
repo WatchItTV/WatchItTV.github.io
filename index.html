@@ -6,7 +6,7 @@
 :root{--bg:#0f1220;--panel:#181c2e;--fg:#eef0f7;--mut:#8f95ad;--ac:#f2b134;--on:#1a1300;--bd:#2a3050}
 [data-theme=light]{--bg:#eef1f7;--panel:#fff;--fg:#151a2b;--mut:#5f6680;--ac:#b86e00;--on:#fff;--bd:#d5dbe9}
 *{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;background:var(--bg) var(--bgimg,none) center/cover fixed;color:var(--fg);font:15px/1.4 "Avenir Next","Segoe UI",system-ui,sans-serif}
+body{margin:0;background-color:var(--bg);background-image:var(--bgimg,none);background-size:var(--bgsize,cover);background-repeat:var(--bgrep,no-repeat);background-position:var(--bgpos,center);background-attachment:fixed;color:var(--fg);font:15px/1.4 "Avenir Next","Segoe UI",system-ui,sans-serif}
 button,input,textarea{font:inherit;color:inherit}
 button{background:var(--panel);border:1px solid var(--bd);border-radius:8px;padding:8px 14px;cursor:pointer}
 .set{max-width:560px}.set h2{font-size:19px;margin:26px 0 4px}
@@ -18,10 +18,11 @@ select{background:var(--panel);color:var(--fg);border:1px solid var(--bd);border
 button:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 button.p{background:var(--ac);border-color:var(--ac);color:var(--on);font-weight:700}
 header{position:sticky;top:0;z-index:5;display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:10px 20px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--bd)}
-.logo{width:130px;height:42px;display:grid;place-items:center}
+.logo{width:210px;height:68px;display:grid;place-items:center}
 .logo img{max-width:100%;max-height:100%}
 .logo .ph{width:100%;height:100%;border:2px dashed var(--bd);border-radius:6px;display:grid;place-items:center;color:var(--mut);font-size:12px}
 .logo.has .ph{display:none}
+@media(max-width:560px){.logo{width:150px;height:50px}}
 nav{display:flex;gap:2px}
 nav button{border:0;background:none;color:var(--mut);border-radius:0;border-bottom:2px solid transparent}
 nav button.on{color:var(--fg);font-weight:700;border-color:var(--ac)}
@@ -62,7 +63,7 @@ textarea{height:200px;font:12px monospace}.err{color:#ef5350;min-height:1.3em}
 
 <header>
  <a class="logo" id="logo"><img src="logo.png" alt="Logo" onload="this.parentNode.classList.add('has')" onerror="this.remove()"><span class="ph">LOGO</span></a>
- <nav id="nav"><button data-v="home">Home</button><button data-v="shows">Shows</button><button data-v="movies">Movies</button><button data-v="list">My List</button><button data-v="account">Account</button></nav>
+ <nav id="nav"><button data-v="home">Home</button><button data-v="shows">Shows</button><button data-v="movies">Movies</button><button data-v="list">My List</button></nav>
  <input id="q" type="search" placeholder="Search titles or tags">
  <button id="me" hidden title="Open account settings"></button>
 </header>
@@ -76,7 +77,7 @@ textarea{height:200px;font:12px monospace}.err{color:#ef5350;min-height:1.3em}
  <button class="p" style="width:100%">Sign in</button>
 </form></div>
 
-<div class="ov" id="in" hidden style="background:#000;padding:0;z-index:40"><img src="logo.png" alt="" onerror="this.remove()" style="position:absolute;max-width:240px;max-height:40%"><video id="iv" playsinline oncontextmenu="return false" style="position:relative;max-width:100%;max-height:100%;background:transparent"></video><button id="it" class="p" hidden style="position:absolute;bottom:25%">Tap to play</button><button id="is" style="position:fixed;bottom:20px;right:20px">Skip</button></div>
+<div class="ov" id="in" hidden style="background:#000;padding:0;z-index:40"><img src="logo.png" alt="" onerror="this.remove()" style="position:absolute;max-width:420px;max-height:40%"><video id="iv" playsinline oncontextmenu="return false" style="position:relative;max-width:100%;max-height:100%;background:transparent"></video><button id="it" class="p" hidden style="position:absolute;bottom:25%">Tap to play</button><button id="is" style="position:fixed;bottom:20px;right:20px">Skip</button></div>
 <div class="ov" id="dt" hidden><div class="box" id="dbox"></div></div>
 <div class="ov" id="pl" hidden><div style="width:100%"><div class="pb"><button id="pc">Close</button><b id="pt"></b></div><video id="v" controls controlsList="nodownload noremoteplayback" playsinline oncontextmenu="return false"></video></div></div>
 <div id="toast" hidden></div>
@@ -94,24 +95,6 @@ const CONFIG={
   ]
 };
 /* ==================================== */
-
-/* ===== THEMES: edit or add your own =====
-   Each theme has a name, optional light/dark colour sets, and an optional bg (SVG file path or svgBg(...)).
-   bg can be one value, or {dark:'themes/a.svg',light:'themes/b.svg'}. Colours: bg page, panel cards, fg text,
-   mut muted text, ac accent, on text on accent, bd borders. Leave a set out to keep the default colours. */
-const svgBg=b=>'url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">'+b+'</svg>')+'")';
-const THEMES=[
-  {name:'Default'},
-  {name:'Ocean',
-   bg:svgBg('<path d="M0 640Q200 580 400 640T800 640T1200 640T1600 640V900H0Z" fill="#35c4e0" opacity=".12"/><path d="M0 730Q240 670 480 730T960 730T1440 730L1600 720V900H0Z" fill="#35c4e0" opacity=".12"/>'),
-   dark:{bg:'#07151f',panel:'#0e2433',fg:'#e6f4fb',mut:'#7fa3b8',ac:'#35c4e0',on:'#00232b',bd:'#1b3f55'},
-   light:{bg:'#e8f5fa',panel:'#ffffff',fg:'#0b2330',mut:'#4f6f80',ac:'#0b7f99',on:'#ffffff',bd:'#c3dde8'}},
-  {name:'Sunset',
-   bg:svgBg('<circle cx="1250" cy="260" r="230" fill="#ff8a4c" opacity=".16"/><circle cx="1250" cy="260" r="140" fill="#ff8a4c" opacity=".16"/><rect y="560" width="1600" height="340" fill="#ff5e7e" opacity=".07"/>'),
-   dark:{bg:'#1a0f1c',panel:'#2a1830',fg:'#fdeee8',mut:'#b794a6',ac:'#ff8a4c',on:'#2b1200',bd:'#4a2a45'},
-   light:{bg:'#fff3ec',panel:'#ffffff',fg:'#2d1520',mut:'#80566a',ac:'#c4491c',on:'#ffffff',bd:'#f0d3c6'}}
-];
-/* ========================================= */
 
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const IMG=/\.(jpe?g|png|webp|avif|gif)$/i,MED=/\.(mp4|m4v|webm|mov|mkv|mp3|m4a)$/i,SUB=/\.(vtt|srt)$/i,nat=(a,b)=>a.localeCompare(b,undefined,{numeric:true});
@@ -177,14 +160,16 @@ const flat=it=>it.type=='movie'?[it.mv]:it.seasons.flatMap(se=>se.eps);
 async function api(b){
   const r=await fetch(CONFIG.sheetsUrl,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({...sess,...b})});
   const t=await r.text();
-  try{return JSON.parse(t)}catch(e){throw new Error('the script returned a web page, not data. Set "Who has access" to Anyone, redeploy, and check the script has no errors')}
+  let j;try{j=JSON.parse(t)}catch(e){throw new Error('the script returned a web page, not data. Set "Who has access" to Anyone, redeploy, and check the script has no errors')}
+  if(j.kicked){localStorage.removeItem('nfSess');alert('You were signed out because this account was signed in on another device.');location.reload()}
+  return j;
 }
-async function signIn(u,p){
-  sess={user:u,pass:p};
+async function signIn(u,p,tok){
+  sess={user:u,pass:p,token:tok||''};
   try{
-    const r=await api({action:'login'});
+    const r=await api({action:'login',dev:navigator.userAgent.slice(0,90)});
     if(!r.ok){sess=null;return r.error||'Sign-in failed'}
-    S.rank=r.rank;S.list=new Set(r.list);S.prog=r.prog;S.srcInfo=r.sources===undefined?'script is the OLD version (no sources field)':(r.sources.length?'from sheet':'Buckets tab empty, misnamed, or rows missing Endpoint/Bucket');sess={user:r.user,pass:p};
+    S.rank=r.rank;S.list=new Set(r.list);S.prog=r.prog;S.srcInfo=r.sources===undefined?'script is the OLD version (no sources field)':(r.sources.length?'from sheet':'Buckets tab empty, misnamed, or rows missing Endpoint/Bucket');sess={user:r.user,pass:p,token:r.token};
     if(r.sources&&r.sources.length)SRC=r.sources.map(x=>({name:x.name,endpoint:'https://'+String(x.endpoint).trim().replace(/^https?:\/\//,'').replace(/\/+$/,''),region:x.region||'us-east-1',bucket:x.bucket,accessKey:x.accessKey,secretKey:x.secretKey,showsPrefix:x.showsPrefix||'Shows/',moviesPrefix:x.moviesPrefix||'Movies/'}));
     localStorage.nfSess=JSON.stringify(sess);
   }catch(e){sess=null;return 'Could not reach the Google Sheets script: '+e.message}
@@ -207,13 +192,13 @@ function row(m,t,list,pids){
   const r=document.createElement('div');r.className='row';list.forEach((it,n)=>r.append(card(it,pids&&pids[n])));m.append(r);
 }
 function renderAccount(m){
-  const un=S.items.filter(i=>i.rank>S.rank).length,mode=document.documentElement.dataset.theme,cp=(THEMES.find(x=>x.name==localStorage.nfPalette)||THEMES[0]).name;
+  const un=S.items.filter(i=>i.rank>S.rank).length,mode=document.documentElement.dataset.theme,cp=document.documentElement.dataset.palette;
   m.innerHTML=`<div class="set"><h2 style="margin-top:8px">Account</h2>
    <div class="srow"><span>Username</span><b>${esc(sess.user)}</b></div>
    <div class="srow"><span>Rank</span><span class="rk2">Rank ${S.rank}</span></div>
    <p class="mutp">You can watch titles up to rank ${S.rank}.${un?` ${un} title${un>1?'s are':' is'} locked at a higher rank.`:''}</p>
    <h2>Appearance</h2>
-   <div class="srow"><span>Colour theme</span><select id="ts">${THEMES.map(t=>`<option${t.name==cp?' selected':''}>${esc(t.name)}</option>`).join('')}</select></div>
+   <div class="srow"><span>Colour theme</span><select id="ts">${PAL.map(t=>`<option value="${esc(t.id)}"${t.id==cp?' selected':''}>${esc(t.name)}</option>`).join('')}</select></div>
    <div class="srow"><span>Mode</span><span><button data-m="dark"${mode=='dark'?' class="p"':''}>Dark</button> <button data-m="light"${mode=='light'?' class="p"':''}>Light</button></span></div>
    <p style="margin-top:24px"><button id="sgn">Sign out</button></p></div>`;
   $('#ts').onchange=e=>{localStorage.nfPalette=e.target.value;applyTheme()};
@@ -309,17 +294,79 @@ document.addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{if(e.key=='Escape'){if(!$('#pl').hidden)closePlayer();else document.querySelectorAll('.ov:not(#lg):not(#in)').forEach(o=>o.hidden=true)}});
 $('#nav').onclick=e=>{const b=e.target.closest('button');if(b){S.view=b.dataset.v;S.tag='';S.q='';$('#q').value='';render()}};
 $('#q').oninput=e=>{S.q=e.target.value;S.tag='';render()};
-function applyTheme(){
-  const t=THEMES.find(x=>x.name==localStorage.nfPalette)||THEMES[0],mode=document.documentElement.dataset.theme,st=document.documentElement.style;
-  ['bg','panel','fg','mut','ac','on','bd','bgimg'].forEach(k=>st.removeProperty('--'+k));
-  const v=t[mode];if(v)Object.entries(v).forEach(([k,x])=>st.setProperty('--'+k,x));
-  let b=t.bg;if(b&&typeof b=='object')b=b[mode];
-  if(b)st.setProperty('--bgimg',/^(url|linear-gradient|radial-gradient)/.test(b)?b:'url("'+b+'")');
-}
 document.documentElement.dataset.theme=localStorage.nfTheme||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');
 applyTheme();
-function signOut(){localStorage.removeItem('nfSess');location.reload()}
-function setMode(t){document.documentElement.dataset.theme=t;localStorage.nfTheme=t;applyTheme()}
+let PAL=[{name:'Default',id:'default'}];
+fetch('themes/themes.json').then(r=>r.json()).then(j=>{if(Array.isArray(j)&&j.length)PAL=j}).catch(()=>{});
+/*THEME-ENGINE-START*/
+let THEME=null;
+const LAYER_KINDS=['solid','gradient','radial','dots','grid','stripes','checker','image','scatter','stars','bubbles','confetti','diamonds','waves','zigzag','crosses','noise'];
+const THEME_KEYS={background:'bg',panel:'panel',text:'fg',muted:'mut',accent:'ac','accent-text':'on',border:'bd'};
+const mix=(c,o)=>o?`color-mix(in srgb,${c} ${parseFloat(o)}%,transparent)`:c;
+const isNum=s=>/^-?[\d.]+%?$/.test(s);
+const rng=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const svgTile=(w,h,b)=>({i:`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${b}</svg>`)}")`,s:`${w}px ${h}px`,r:'repeat',p:'0 0'});
+function layer(a){
+  const [k,...x]=a,L=(i,s='cover',r='no-repeat',p='center')=>({i,s,r,p}),cols=x.filter(t=>!isNum(t)),n=x.filter(isNum).map(parseFloat);
+  if(k=='solid'){const m=mix(x[0],x[1]);return [L(`linear-gradient(${m},${m})`)]}
+  if(k=='gradient'){const ang=/^-?[\d.]+(deg)?$/.test(x[0])?parseFloat(x.shift()):180;return [L(`linear-gradient(${ang}deg,${x.join(',')})`)]}
+  if(k=='radial'){const at=x.indexOf('at'),cs=at<0?x:x.slice(0,at);return [L(`radial-gradient(circle at ${at<0?'center':x.slice(at+1).join(' ')},${cs.join(',')})`)]}
+  if(k=='dots'){const sp=parseFloat(x[2])||24,d=parseFloat(x[3])||1.6;return [L(`radial-gradient(circle,${mix(x[0],x[1])} ${d}px,transparent ${d+.3}px)`,`${sp}px ${sp}px`,'repeat')]}
+  if(k=='grid'){const sp=parseFloat(x[2])||32,m=mix(x[0],x[1]),z=`${sp}px ${sp}px`;return [L(`linear-gradient(${m} 1px,transparent 1px)`,z,'repeat'),L(`linear-gradient(90deg,${m} 1px,transparent 1px)`,z,'repeat')]}
+  if(k=='stripes'){const sp=parseFloat(x[2])||20,m=mix(x[0],x[1]),h=sp/2;return [L(`repeating-linear-gradient(${parseFloat(x[3])||45}deg,${m} 0,${m} ${h}px,transparent ${h}px,transparent ${sp}px)`)]}
+  if(k=='checker'){const sz=parseFloat(x[2])||24,m=mix(x[0],x[1]);return [L(`conic-gradient(${m} 25%,transparent 0 50%,${m} 0 75%,transparent 0)`,`${sz*2}px ${sz*2}px`,'repeat')]}
+  if(k=='image'){const u=/^(https?:|\/)/.test(x[0])?x[0]:'themes/'+x[0],o=x.slice(1);return [L(`url("${u}")`,o.includes('repeat')?'auto':o.includes('contain')?'contain':'cover',o.includes('repeat')?'repeat':'no-repeat',o.filter(w=>/^(top|bottom|left|right|center)$/.test(w)).join(' ')||'center')]}
+  if(['scatter','stars','bubbles','confetti'].includes(k)){
+    const T=640,[op=20,cnt=80,mn=2,mx=6,seed=1]=n,C=cols.length?cols:['#ffffff'],r=rng(seed*7919+13),o=[];
+    const put=(x,y,d,f)=>{for(const dx of[-T,0,T])for(const dy of[-T,0,T]){const X=+(x+dx).toFixed(1),Y=+(y+dy).toFixed(1);if(X+d>0&&X-d<T&&Y+d>0&&Y-d<T)o.push(f(X,Y))}};
+    for(let i=0;i<cnt;i++){
+      const x=r()*T,y=r()*T,d=+(mn+r()*(mx-mn)).toFixed(1),c=C[Math.floor(r()*C.length)],al=+((op/100)*(.4+.6*r())).toFixed(2),ang=Math.round(r()*180);
+      put(x,y,d*1.5,(X,Y)=>k=='scatter'?`<circle cx="${X}" cy="${Y}" r="${d}" fill="${c}" opacity="${al}"/>`
+        :k=='bubbles'?`<circle cx="${X}" cy="${Y}" r="${d}" fill="none" stroke="${c}" stroke-width="1.5" opacity="${al}"/>`
+        :k=='stars'?`<path d="M${X} ${Y-d}L${X+d*.22} ${Y-d*.22}L${X+d} ${Y}L${X+d*.22} ${Y+d*.22}L${X} ${Y+d}L${X-d*.22} ${Y+d*.22}L${X-d} ${Y}L${X-d*.22} ${Y-d*.22}Z" fill="${c}" opacity="${al}"/>`
+        :`<rect x="${X-d}" y="${Y-d*.4}" width="${d*2}" height="${d*.8}" rx="1" transform="rotate(${ang} ${X} ${Y})" fill="${c}" opacity="${al}"/>`);
+    }
+    return [svgTile(T,T,o.join(''))];
+  }
+  if(['diamonds','waves','zigzag','crosses'].includes(k)){
+    const [op=15,s=32]=n,c=cols[0]||'#ffffff',st=`fill="none" stroke="${c}" stroke-width="1.2" opacity="${op/100}"`,h=s/2,z=Math.max(2,s/10);
+    if(k=='diamonds')return [svgTile(s,s,`<path d="M${h} 0L${s} ${h}L${h} ${s}L0 ${h}Z" ${st}/>`)];
+    if(k=='waves')return [svgTile(s,h,`<path d="M0 ${h/2}Q${s/4} ${-h/4} ${h} ${h/2}T${s} ${h/2}" ${st}/>`)];
+    if(k=='zigzag')return [svgTile(s,s,`<path d="M0 ${s*.75}L${h} ${s*.25}L${s} ${s*.75}" ${st}/>`)];
+    return [svgTile(s,s,`<path d="M${h-z} ${h}H${h+z}M${h} ${h-z}V${h+z}" ${st}/>`)];
+  }
+  if(k=='noise'){const [op=8,f=.8]=n;return [svgTile(200,200,`<filter id="f"><feTurbulence type="fractalNoise" baseFrequency="${f}" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter><rect width="100%" height="100%" filter="url(#f)" opacity="${op/100}"/>`)]}
+  return [];
+}
+function parseTheme(t){
+  const T={name:'',all:{v:{},l:[]},dark:{v:{},l:[]},light:{v:{},l:[]}};let cur=T.all;
+  for(let ln of String(t).split('\n')){
+    ln=ln.replace(/(^|\s)\/\/.*$/,'').trim();if(!ln)continue;
+    const h=ln.match(/^\[(all|dark|light)\]$/i);if(h){cur=T[h[1].toLowerCase()];continue}
+    const kv=ln.match(/^([\w-]+)\s*[=:]\s*(.+)$/);
+    if(kv){if(kv[1]=='name')T.name=kv[2].trim();else cur.v[kv[1]]=kv[2].trim();continue}
+    const a=ln.split(/\s+/);if(LAYER_KINDS.includes(a[0]))cur.l.push(a);
+  }
+  return T;
+}
+function paint(){
+  const st=document.documentElement.style,mode=document.documentElement.dataset.theme;
+  ['bg','panel','fg','mut','ac','on','bd','bgimg','bgsize','bgrep','bgpos'].forEach(k=>st.removeProperty('--'+k));
+  if(!THEME)return;
+  const m=THEME[mode]||THEME.all,v={...THEME.all.v,...m.v},L=m.l.length?m.l:THEME.all.l;
+  for(const k in v)if(THEME_KEYS[k])st.setProperty('--'+THEME_KEYS[k],v[k]);
+  const it=[];L.forEach(a=>{try{it.push(...layer([...a]))}catch(e){}});it.reverse();
+  if(it.length)[['bgimg','i'],['bgsize','s'],['bgrep','r'],['bgpos','p']].forEach(([n,f])=>st.setProperty('--'+n,it.map(z=>z[f]).join(',')));
+}
+/*THEME-ENGINE-END*/
+async function applyTheme(){
+  const id=(localStorage.nfPalette||'default').replace(/[^\w-]/g,'');
+  document.documentElement.dataset.palette=id;
+  try{const r=await fetch('themes/'+id+'.theme');THEME=r.ok?parseTheme(await r.text()):null}catch(e){THEME=null}
+  paint();
+}
+async function signOut(){try{await api({action:'logout'})}catch(e){}localStorage.removeItem('nfSess');location.reload()}
+function setMode(t){document.documentElement.dataset.theme=t;localStorage.nfTheme=t;paint()}
 function updateMe(){const m=$('#me');m.hidden=false;m.innerHTML=esc(sess.user)+' <span class="rk2">Rank '+S.rank+'</span>'}
 $('#me').onclick=()=>{S.view='account';S.q='';$('#q').value='';render()};
 $('#lf').onsubmit=async e=>{e.preventDefault();$('#le').textContent='Signing in…';const err=await signIn($('#lu').value.trim(),$('#lp').value);$('#le').textContent=err;if(!err)boot()};
@@ -335,7 +382,7 @@ async function intro(){
   }
 }
 async function boot(){
-  $('#lg').hidden=true;updateMe();
+  $('#lg').hidden=true;updateMe();setInterval(()=>{if(sess)api({action:'ping'}).catch(()=>{})},120000);
   $('main').innerHTML='<div class="empty">Loading your library…</div>';
   const res=await Promise.allSettled(SRC.map(loadSource));
   S.items=[];res.forEach((r,i)=>r.status=='fulfilled'?S.items.push(...r.value):toast((SRC[i].name||'Bucket')+': '+r.reason.message+' | page origin: '+location.origin+' | endpoint: '+SRC[i].endpoint+' | bucket: '+SRC[i].bucket+' | keys: '+(SRC[i].accessKey?'set':'EMPTY')+' | source: '+S.srcInfo,20000));
@@ -344,7 +391,7 @@ async function boot(){
 }
 (async()=>{
   const ip=intro();
-  if(sess){const err=await signIn(sess.user,sess.pass);if(!err){await ip;return boot()}}
+  if(sess){const err=await signIn(sess.user,sess.pass,sess.token);if(!err){await ip;return boot()}$('#le').textContent=err}
   await ip;$('#lg').hidden=false;
 })();
 </script></body></html>
