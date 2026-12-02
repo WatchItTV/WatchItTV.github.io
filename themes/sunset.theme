@@ -1,0 +1,24 @@
+name = Sunset
+
+[dark]
+background  = #1a1030
+panel       = #2a1f55
+text        = #fff4ec
+muted       = #cdb0c8
+accent      = #ff8a4c
+accent-text = #2b1200
+border      = #4b3a85
+gradient 180 #0f1f4d #3b2a6e #a8386f #e8703a
+radial #ffd18088 #ffd18000 at 50% 100%
+scatter #ffffff 35% 60 0.6 1.4 21
+
+[light]
+background  = #fff1e6
+panel       = #ffffff
+text        = #2b1736
+muted       = #7a5670
+accent      = #d9480f
+accent-text = #ffffff
+border      = #f0c9b4
+gradient 180 #bcd9ff #ffd6ea #ffc6a0 #ffa860
+radial #fff3c8aa #fff3c800 at 50% 100%
