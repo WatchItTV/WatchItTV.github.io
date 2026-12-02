@@ -98,7 +98,7 @@ const CONFIG={
 
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const IMG=/\.(jpe?g|png|webp|avif|gif)$/i,MED=/\.(mp4|m4v|webm|mov|mkv|mp3|m4a)$/i,SUB=/\.(vtt|srt)$/i,nat=(a,b)=>a.localeCompare(b,undefined,{numeric:true});
-const S={Tier:0,list:new Set(),prog:{},items:[],media:{},view:'home',q:'',tag:''};
+const S={rank:0,list:new Set(),prog:{},items:[],media:{},view:'home',q:'',tag:''};
 let sess=JSON.parse(localStorage.nfSess||'null'),cur=null,last=0,SRC=CONFIG.sources;const cache={};
 
 /* ---------- S3 (path-style, SigV4 query signing when keys are given) ---------- */
@@ -136,7 +136,7 @@ async function loadSource(s,i){
     const m={};
     for(const k of await listAll(s,pre)){
       const p=k.slice(pre.length).split('/');if(p.length<2)continue;
-      const it=m[p[0]]??={id:`${i}:${type}:${p[0]}`,name:p[0],type,src:i,tags:[],Tier:0,seasons:{},mv:type=='movie'?{id:`${i}:m:${p[0]}`,title:p[0]}:null};
+      const it=m[p[0]]??={id:`${i}:${type}:${p[0]}`,name:p[0],type,src:i,tags:[],rank:0,seasons:{},mv:type=='movie'?{id:`${i}:m:${p[0]}`,title:p[0]}:null};
       const f=p[p.length-1],im=IMG.test(f),md=MED.test(f);
       if(p.length==2){if(f.toLowerCase()=='info.json')it.info=k;else if(im)it.img=k;else if(md&&it.mv)it.mv.file=k;else if(SUB.test(f)&&it.mv)(it.mv.subs??=[]).push(k)}
       else if(type=='show'){
@@ -146,7 +146,7 @@ async function loadSource(s,i){
       }
     }
     await Promise.all(Object.values(m).map(async it=>{
-      if(it.info)try{const j=await(await fetch(await url(i,it.info))).json();it.tags=(Array.isArray(j.tags)?j.tags:String(j.tags||'').split(',')).map(t=>String(t).trim()).filter(Boolean);it.Tier=+j.Tier||0}catch(e){}
+      if(it.info)try{const j=await(await fetch(await url(i,it.info))).json();it.tags=(Array.isArray(j.tags)?j.tags:String(j.tags||'').split(',')).map(t=>String(t).trim()).filter(Boolean);it.rank=+(j.tier??j.rank)||0}catch(e){}
       if(it.mv)it.mv.img=it.img;
       it.seasons=Object.values(it.seasons).sort((a,b)=>nat(a.name,b.name)).map(se=>({...se,eps:Object.values(se.eps).sort((a,b)=>nat(a.title,b.title))}));
     }));
@@ -169,7 +169,7 @@ async function signIn(u,p,tok){
   try{
     const r=await api({action:'login',dev:navigator.userAgent.slice(0,90)});
     if(!r.ok){sess=null;return r.error||'Sign-in failed'}
-    S.Tier=r.Tier;S.list=new Set(r.list);S.prog=r.prog;S.srcInfo=r.sources===undefined?'script is the OLD version (no sources field)':(r.sources.length?'from sheet':'Buckets tab empty, misnamed, or rows missing Endpoint/Bucket');sess={user:r.user,pass:p,token:r.token};
+    S.rank=r.rank;S.list=new Set(r.list);S.prog=r.prog;S.srcInfo=r.sources===undefined?'script is the OLD version (no sources field)':(r.sources.length?'from sheet':'Buckets tab empty, misnamed, or rows missing Endpoint/Bucket');sess={user:r.user,pass:p,token:r.token};
     if(r.sources&&r.sources.length)SRC=r.sources.map(x=>({name:x.name,endpoint:'https://'+String(x.endpoint).trim().replace(/^https?:\/\//,'').replace(/\/+$/,''),region:x.region||'us-east-1',bucket:x.bucket,accessKey:x.accessKey,secretKey:x.secretKey,showsPrefix:x.showsPrefix||'Shows/',moviesPrefix:x.moviesPrefix||'Movies/'}));
     localStorage.nfSess=JSON.stringify(sess);
   }catch(e){sess=null;return 'Could not reach the Google Sheets script: '+e.message}
@@ -182,8 +182,8 @@ async function img(el,i,key){if(!key)return el.remove();el.onerror=()=>el.remove
 const pct=id=>{const p=S.prog[id];return p&&p.d?Math.min(100,p.t/p.d*100):0};
 const bar=id=>S.prog[id]?`<div class="bar"><i style="width:${pct(id)}%"></i></div>`:'';
 function card(it,pid){
-  const d=document.createElement('div');d.className='card'+(it.Tier>S.Tier?' lock':'');
-  d.innerHTML=`<div class="pos"><img alt=""><span>${esc(it.name)}</span>${it.Tier?`<b class="rk">Tier ${it.Tier}</b>`:''}${it.Tier>S.Tier?`<span class="lk">Requires Tier ${it.Tier}</span>`:''}</div><p>${esc(it.name)}</p>${pid?bar(pid):''}`;
+  const d=document.createElement('div');d.className='card'+(it.rank>S.rank?' lock':'');
+  d.innerHTML=`<div class="pos"><img alt=""><span>${esc(it.name)}</span>${it.rank?`<b class="rk">Tier ${it.rank}</b>`:''}${it.rank>S.rank?`<span class="lk">Requires tier ${it.rank}</span>`:''}</div><p>${esc(it.name)}</p>${pid?bar(pid):''}`;
   img(d.querySelector('img'),it.src,it.img);d.onclick=()=>openItem(it);return d;
 }
 function row(m,t,list,pids){
@@ -192,11 +192,11 @@ function row(m,t,list,pids){
   const r=document.createElement('div');r.className='row';list.forEach((it,n)=>r.append(card(it,pids&&pids[n])));m.append(r);
 }
 function renderAccount(m){
-  const un=S.items.filter(i=>i.Tier>S.Tier).length,mode=document.documentElement.dataset.theme,cp=document.documentElement.dataset.palette;
+  const un=S.items.filter(i=>i.rank>S.rank).length,mode=document.documentElement.dataset.theme,cp=document.documentElement.dataset.palette;
   m.innerHTML=`<div class="set"><h2 style="margin-top:8px">Account</h2>
    <div class="srow"><span>Username</span><b>${esc(sess.user)}</b></div>
-   <div class="srow"><span>Tier</span><span class="rk2">Tier ${S.Tier}</span></div>
-   <p class="mutp">You can watch titles up to Tier ${S.Tier}.${un?` ${un} title${un>1?'s are':' is'} locked at a higher Tier.`:''}</p>
+   <div class="srow"><span>Tier</span><span class="rk2">Tier ${S.rank}</span></div>
+   <p class="mutp">You can watch titles up to tier ${S.rank}.${un?` ${un} title${un>1?'s are':' is'} locked at a higher tier.`:''}</p>
    <h2>Appearance</h2>
    <div class="srow"><span>Colour theme</span><select id="ts">${PAL.map(t=>`<option value="${esc(t.id)}"${t.id==cp?' selected':''}>${esc(t.name)}</option>`).join('')}</select></div>
    <div class="srow"><span>Mode</span><span><button data-m="dark"${mode=='dark'?' class="p"':''}>Dark</button> <button data-m="light"${mode=='light'?' class="p"':''}>Light</button></span></div>
@@ -215,12 +215,12 @@ function render(){
   else if(v=='movies')L=L.filter(i=>i.type=='movie');
   else if(v=='list')L=L.filter(i=>S.list.has(i.id));
   if(v=='home'&&!q){
+    row(m,'All titles',L);
     const seen=new Set(),cw=Object.entries(S.prog).sort((a,b)=>b[1].u-a[1].u).map(([id])=>[id,S.media[id]]).filter(([id,x])=>x&&!seen.has(x.it.id)&&seen.add(x.it.id));
     row(m,'Continue watching',cw.map(x=>x[1].it),cw.map(x=>x[0]));
     row(m,'My List',L.filter(i=>S.list.has(i.id)));
     const c={};L.forEach(i=>i.tags.forEach(t=>c[t]=(c[t]||0)+1));
     Object.keys(c).sort((a,b)=>c[b]-c[a]).slice(0,8).forEach(t=>row(m,t,L.filter(i=>i.tags.includes(t))));
-    row(m,'All titles',L);
     if(!L.length)m.innerHTML='<div class="empty">No titles found. Check the Buckets tab in your sheet and that your folders are inside Shows/ and Movies/.</div>';
     return;
   }
@@ -233,12 +233,12 @@ function render(){
   const g=document.createElement('div');g.className='grid';L.slice().sort((a,b)=>nat(a.name,b.name)).forEach(it=>g.append(card(it)));m.append(g);
 }
 function openItem(it){
-  const fl=flat(it),lk=it.Tier>S.Tier,b=$('#dbox');
+  const fl=flat(it),lk=it.rank>S.rank,b=$('#dbox');
   const res=fl.filter(e=>S.prog[e.id]).sort((a,c)=>S.prog[c.id].u-S.prog[a.id].u)[0],tgt=res||fl[0];
   b.innerHTML=`<button class="x" data-close>Close</button>
    <div class="hd"><div class="pos"><img alt=""><span>${esc(it.name)}</span></div><div><h2>${esc(it.name)}</h2>
    <div>${it.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>
-   ${it.Tier?`<div class="note">${lk?`Requires Tier ${it.Tier}. Your Tier is ${S.Tier}.`:`Tier ${it.Tier}`}</div>`:''}
+   ${it.rank?`<div class="note">${lk?`Requires tier ${it.rank}. Your tier is ${S.rank}.`:`Tier ${it.rank}`}</div>`:''}
    <p style="display:flex;gap:8px;flex-wrap:wrap"><button class="p" data-p="${tgt?esc(tgt.id):''}"${!lk&&tgt&&tgt.file?'':' disabled'}>${res?'Resume':'Play'}</button><button id="wl">${S.list.has(it.id)?'Remove from My List':'Add to My List'}</button></p></div></div>`+
    (it.type=='show'?it.seasons.map(se=>`<div class="sh"><div class="pos"><img data-k="${esc(se.img||'')}" alt=""></div><h3>${esc(se.name)}</h3></div>`+
      se.eps.map(e=>`<div class="ep" data-p="${esc(e.id)}"><div class="pos"><img data-k="${esc(e.img||'')}" alt=""></div><div>${esc(e.title)}${e.file?'':' <span class="tag">(no video yet)</span>'}${bar(e.id)}</div></div>`).join('')).join(''):'');
@@ -261,7 +261,7 @@ async function addSubs(x,v){
 }
 async function play(id){
   const x=S.media[id];if(!x)return;
-  if(x.it.Tier>S.Tier)return toast(`Requires Tier ${x.it.Tier}. Your Tier is ${S.Tier}.`);
+  if(x.it.rank>S.rank)return toast(`Requires tier ${x.it.rank}. Your tier is ${S.rank}.`);
   if(!x.ep.file)return toast('No video file has been added for this yet.');
   cur=x;const v=$('#v');last=Date.now();
   $('#pt').textContent=x.it.type=='movie'?x.it.name:x.it.name+' – '+x.ep.title;
@@ -367,7 +367,7 @@ async function applyTheme(){
 }
 async function signOut(){try{await api({action:'logout'})}catch(e){}localStorage.removeItem('nfSess');location.reload()}
 function setMode(t){document.documentElement.dataset.theme=t;localStorage.nfTheme=t;paint()}
-function updateMe(){const m=$('#me');m.hidden=false;m.innerHTML=esc(sess.user)+' <span class="rk2">Tier '+S.Tier+'</span>'}
+function updateMe(){const m=$('#me');m.hidden=false;m.innerHTML=esc(sess.user)+' <span class="rk2">Tier '+S.rank+'</span>'}
 $('#me').onclick=()=>{S.view='account';S.q='';$('#q').value='';render()};
 $('#lf').onsubmit=async e=>{e.preventDefault();$('#le').textContent='Signing in…';const err=await signIn($('#lu').value.trim(),$('#lp').value);$('#le').textContent=err;if(!err)boot()};
 
