@@ -1,5 +1,6 @@
 [
   {"name":"Default","id":"default"},
   {"name":"Classic","id":"classic"},
-  {"name":"Shimmer","id":"shimmer"}
+  {"name":"Shimmer","id":"shimmer"},
+  {"name":"Sunset","id":"sunset"}
 ]
