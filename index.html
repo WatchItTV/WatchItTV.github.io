@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="dark"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>WatchIt TV</title>
+<title>My Streaming Library</title>
 <style>
 :root{--bg:#0f1220;--panel:#181c2e;--fg:#eef0f7;--mut:#8f95ad;--ac:#f2b134;--on:#1a1300;--bd:#2a3050}
 [data-theme=light]{--bg:#eef1f7;--panel:#fff;--fg:#151a2b;--mut:#5f6680;--ac:#b86e00;--on:#fff;--bd:#d5dbe9}
@@ -106,9 +106,9 @@ const te=new TextEncoder(),hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).p
 const enc=s=>encodeURIComponent(s).replace(/[!'()*]/g,c=>'%'+c.charCodeAt(0).toString(16).toUpperCase());
 async function hmac(k,d){return crypto.subtle.sign('HMAC',await crypto.subtle.importKey('raw',k,{name:'HMAC',hash:'SHA-256'},false,['sign']),te.encode(d))}
 async function s3url(s,key,q={}){
-  const ep=s.endpoint.replace(/\/$/,''),host=new URL(ep).host,path='/'+s.bucket+(key?'/'+key.split('/').map(enc).join('/'):''),P={...q};
+  const base=s.endpoint.replace(/\/$/,''),u=new URL(base),virt=/(^|\.)storage(\.tigris)?\.dev$/.test(u.host),k=key?'/'+key.split('/').map(enc).join('/'):'',ep=virt?u.protocol+'//'+s.bucket+'.'+u.host:base,host=virt?s.bucket+'.'+u.host:u.host,path=virt?(k||'/'):'/'+s.bucket+k,P={...q};
   if(s.accessKey&&s.secretKey){
-    const d=new Date().toISOString().replace(/[-:]|\.\d{3}/g,''),day=d.slice(0,8),reg=s.region||'us-east-1',scope=day+'/'+reg+'/s3/aws4_request';
+    const d=new Date().toISOString().replace(/[-:]|\.\d{3}/g,''),day=d.slice(0,8),reg=s.region||(virt?'auto':'us-east-1'),scope=day+'/'+reg+'/s3/aws4_request';
     Object.assign(P,{'X-Amz-Algorithm':'AWS4-HMAC-SHA256','X-Amz-Credential':s.accessKey+'/'+scope,'X-Amz-Date':d,'X-Amz-Expires':'21600','X-Amz-SignedHeaders':'host'});
     const qs=Object.keys(P).sort().map(k=>enc(k)+'='+enc(P[k])).join('&');
     const canon=['GET',path,qs,'host:'+host+'\n','host','UNSIGNED-PAYLOAD'].join('\n');
@@ -170,7 +170,7 @@ async function signIn(u,p,tok){
     const r=await api({action:'login',dev:navigator.userAgent.slice(0,90)});
     if(!r.ok){sess=null;return r.error||'Sign-in failed'}
     S.rank=r.rank;S.list=new Set(r.list);S.prog=r.prog;S.srcInfo=r.sources===undefined?'script is the OLD version (no sources field)':(r.sources.length?'from sheet':'Buckets tab empty, misnamed, or rows missing Endpoint/Bucket');sess={user:r.user,pass:p,token:r.token};
-    if(r.sources&&r.sources.length)SRC=r.sources.map(x=>({name:x.name,endpoint:'https://'+String(x.endpoint).trim().replace(/^https?:\/\//,'').replace(/\/+$/,''),region:x.region||'us-east-1',bucket:x.bucket,accessKey:x.accessKey,secretKey:x.secretKey,showsPrefix:x.showsPrefix||'Shows/',moviesPrefix:x.moviesPrefix||'Movies/'}));
+    if(r.sources&&r.sources.length)SRC=r.sources.map(x=>({name:x.name,endpoint:'https://'+String(x.endpoint).trim().replace(/^https?:\/\//,'').replace(/\/+$/,''),region:x.region||'',bucket:x.bucket,accessKey:x.accessKey,secretKey:x.secretKey,showsPrefix:x.showsPrefix||'Shows/',moviesPrefix:x.moviesPrefix||'Movies/'}));
     localStorage.nfSess=JSON.stringify(sess);
   }catch(e){sess=null;return 'Could not reach the Google Sheets script: '+e.message}
   return '';
