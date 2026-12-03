@@ -299,8 +299,8 @@ applyTheme();
 let PAL=[{name:'Default',id:'default'}];
 fetch('themes/themes.json').then(r=>r.text()).then(t=>JSON.parse(t.replace(/,\s*([\]}])/g,'$1'))).then(j=>{if(Array.isArray(j)&&j.length)PAL=j}).catch(()=>{});
 /*THEME-ENGINE-START*/
-let THEME=null;
-const LAYER_KINDS=['solid','gradient','radial','dots','grid','stripes','checker','image','scatter','stars','bubbles','confetti','diamonds','waves','zigzag','crosses','noise'];
+let THEME=null,_raf=0,_layers=[],_mx=.5,_my=.5,_pm=0;
+const LAYER_KINDS=['solid','gradient','radial','dots','grid','stripes','checker','image','scatter','stars','bubbles','confetti','streaks','bokeh','diamonds','waves','zigzag','crosses','triangles','rings','noise'];
 const THEME_KEYS={background:'bg',panel:'panel',text:'fg',muted:'mut',accent:'ac','accent-text':'on',border:'bd'};
 const mix=(c,o)=>o?`color-mix(in srgb,${c} ${parseFloat(o)}%,transparent)`:c;
 const isNum=s=>/^-?[\d.]+%?$/.test(s);
@@ -316,23 +316,28 @@ function layer(a){
   if(k=='stripes'){const sp=parseFloat(x[2])||20,m=mix(x[0],x[1]),h=sp/2;return [L(`repeating-linear-gradient(${parseFloat(x[3])||45}deg,${m} 0,${m} ${h}px,transparent ${h}px,transparent ${sp}px)`)]}
   if(k=='checker'){const sz=parseFloat(x[2])||24,m=mix(x[0],x[1]);return [L(`conic-gradient(${m} 25%,transparent 0 50%,${m} 0 75%,transparent 0)`,`${sz*2}px ${sz*2}px`,'repeat')]}
   if(k=='image'){const u=/^(https?:|\/)/.test(x[0])?x[0]:'themes/'+x[0],o=x.slice(1);return [L(`url("${u}")`,o.includes('repeat')?'auto':o.includes('contain')?'contain':'cover',o.includes('repeat')?'repeat':'no-repeat',o.filter(w=>/^(top|bottom|left|right|center)$/.test(w)).join(' ')||'center')]}
-  if(['scatter','stars','bubbles','confetti'].includes(k)){
+  if(['scatter','stars','bubbles','confetti','streaks','bokeh'].includes(k)){
     const T=640,[op=20,cnt=80,mn=2,mx=6,seed=1]=n,C=cols.length?cols:['#ffffff'],r=rng(seed*7919+13),o=[];
+    if(k=='bokeh')o.push('<defs>'+C.map((c,j)=>`<radialGradient id="g${j}"><stop offset="0" stop-color="${c}" stop-opacity=".9"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`).join('')+'</defs>');
     const put=(x,y,d,f)=>{for(const dx of[-T,0,T])for(const dy of[-T,0,T]){const X=+(x+dx).toFixed(1),Y=+(y+dy).toFixed(1);if(X+d>0&&X-d<T&&Y+d>0&&Y-d<T)o.push(f(X,Y))}};
     for(let i=0;i<cnt;i++){
-      const x=r()*T,y=r()*T,d=+(mn+r()*(mx-mn)).toFixed(1),c=C[Math.floor(r()*C.length)],al=+((op/100)*(.4+.6*r())).toFixed(2),ang=Math.round(r()*180);
+      const x=r()*T,y=r()*T,d=+(mn+r()*(mx-mn)).toFixed(1),ci=Math.floor(r()*C.length),c=C[ci],al=+((op/100)*(.4+.6*r())).toFixed(2),ang=Math.round(r()*180);
       put(x,y,d*1.5,(X,Y)=>k=='scatter'?`<circle cx="${X}" cy="${Y}" r="${d}" fill="${c}" opacity="${al}"/>`
         :k=='bubbles'?`<circle cx="${X}" cy="${Y}" r="${d}" fill="none" stroke="${c}" stroke-width="1.5" opacity="${al}"/>`
         :k=='stars'?`<path d="M${X} ${Y-d}L${X+d*.22} ${Y-d*.22}L${X+d} ${Y}L${X+d*.22} ${Y+d*.22}L${X} ${Y+d}L${X-d*.22} ${Y+d*.22}L${X-d} ${Y}L${X-d*.22} ${Y-d*.22}Z" fill="${c}" opacity="${al}"/>`
+        :k=='streaks'?`<line x1="${X}" y1="${Y}" x2="${+(X+d*.17).toFixed(1)}" y2="${+(Y+d).toFixed(1)}" stroke="${c}" stroke-width="1.2" stroke-linecap="round" opacity="${al}"/>`
+        :k=='bokeh'?`<circle cx="${X}" cy="${Y}" r="${d}" fill="url(#g${ci})" opacity="${al}"/>`
         :`<rect x="${X-d}" y="${Y-d*.4}" width="${d*2}" height="${d*.8}" rx="1" transform="rotate(${ang} ${X} ${Y})" fill="${c}" opacity="${al}"/>`);
     }
     return [svgTile(T,T,o.join(''))];
   }
-  if(['diamonds','waves','zigzag','crosses'].includes(k)){
-    const [op=15,s=32]=n,c=cols[0]||'#ffffff',st=`fill="none" stroke="${c}" stroke-width="1.2" opacity="${op/100}"`,h=s/2,z=Math.max(2,s/10);
+  if(['diamonds','waves','zigzag','crosses','triangles','rings'].includes(k)){
+    const [op=15,s=32]=n,c=cols[0]||'#ffffff',st=`fill="none" stroke="${c}" stroke-width="1.2" opacity="${op/100}"`,h=s/2,z=Math.max(2,s/10),th=+(s*.866).toFixed(2);
     if(k=='diamonds')return [svgTile(s,s,`<path d="M${h} 0L${s} ${h}L${h} ${s}L0 ${h}Z" ${st}/>`)];
     if(k=='waves')return [svgTile(s,h,`<path d="M0 ${h/2}Q${s/4} ${-h/4} ${h} ${h/2}T${s} ${h/2}" ${st}/>`)];
     if(k=='zigzag')return [svgTile(s,s,`<path d="M0 ${s*.75}L${h} ${s*.25}L${s} ${s*.75}" ${st}/>`)];
+    if(k=='triangles')return [svgTile(s,th,`<path d="M0 ${th}L${h} 0L${s} ${th}M0 0H${s}M0 ${th}H${s}" ${st}/>`)];
+    if(k=='rings')return [svgTile(s,s,`<circle cx="${h}" cy="${h}" r="${+(s*.34).toFixed(1)}" ${st}/>`)];
     return [svgTile(s,s,`<path d="M${h-z} ${h}H${h+z}M${h} ${h-z}V${h+z}" ${st}/>`)];
   }
   if(k=='noise'){const [op=8,f=.8]=n;return [svgTile(200,200,`<filter id="f"><feTurbulence type="fractalNoise" baseFrequency="${f}" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter><rect width="100%" height="100%" filter="url(#f)" opacity="${op/100}"/>`)]}
@@ -345,17 +350,48 @@ function parseTheme(t){
     const h=ln.match(/^\[(all|dark|light)\]$/i);if(h){cur=T[h[1].toLowerCase()];continue}
     const kv=ln.match(/^([\w-]+)\s*[=:]\s*(.+)$/);
     if(kv){if(kv[1]=='name')T.name=kv[2].trim();else cur.v[kv[1]]=kv[2].trim();continue}
-    const a=ln.split(/\s+/);if(LAYER_KINDS.includes(a[0]))cur.l.push(a);
+    const a=ln.split(/\s+/);
+    if(LAYER_KINDS.includes(a[0])){const mods={},b=a.filter(w=>{const m=w.match(/^(drift|scroll|mouse|twinkle|sway)=(.*)$/);if(m){mods[m[1]]=m[2].split(',').map(parseFloat);return false}return true});cur.l.push({a:b,mods})}
   }
   return T;
 }
+function stopMotion(){cancelAnimationFrame(_raf);const c=document.getElementById('bgl');if(c)c.remove();_layers=[]}
+function startMotion(list){
+  if(!document.getElementById('bglcss')){const s=document.createElement('style');s.id='bglcss';s.textContent='@keyframes bgtw{0%,100%{opacity:1}50%{opacity:.3}}';document.head.append(s)}
+  const c=document.createElement('div');c.id='bgl';c.style.cssText='position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none';document.body.prepend(c);
+  list.forEach(it=>{
+    const [tw,th]=it.r.includes('repeat')?it.s.split(' ').map(parseFloat):[NaN,NaN],tiled=!isNaN(tw)&&!isNaN(th),e=document.createElement('div'),m=it.mods;
+    e.style.cssText=`position:absolute;will-change:transform;background-image:${it.i};background-size:${it.s};background-repeat:${it.r};background-position:${tiled?'0 0':it.p};`+(tiled?`left:${-tw}px;top:${-th}px;width:calc(100% + ${tw}px);height:calc(100% + ${th}px)`:'inset:-10vmin');
+    if(m.twinkle)e.style.animation=`bgtw ${m.twinkle[0]||3}s ease-in-out ${-Math.random()*(m.twinkle[0]||3)}s infinite`;
+    c.append(e);_layers.push({e,m,tiled,tw,th});
+  });
+  if(!_pm){_pm=1;addEventListener('pointermove',ev=>{_mx=ev.clientX/innerWidth;_my=ev.clientY/innerHeight},{passive:true})}
+  if(!_layers.some(l=>l.m.drift||l.m.scroll||l.m.mouse||l.m.sway))return;
+  const t0=performance.now(),frame=now=>{
+    const t=(now-t0)/1000,sy=scrollY;
+    _layers.forEach(l=>{
+      const m=l.m;let x=0,y=0;
+      if(l.tiled){if(m.drift){x+=m.drift[0]*t;y+=(m.drift[1]||0)*t}if(m.scroll)y-=sy*m.scroll[0]}
+      if(m.mouse){x+=(.5-_mx)*m.mouse[0]*100;y+=(.5-_my)*m.mouse[0]*100}
+      if(m.sway)x+=Math.sin(t*6.2832/(m.sway[1]||6))*m.sway[0];
+      if(l.tiled){x=((x%l.tw)+l.tw)%l.tw;y=((y%l.th)+l.th)%l.th}
+      else{const q=Math.min(innerWidth,innerHeight)*.1;x=Math.max(-q,Math.min(q,x));y=Math.max(-q,Math.min(q,y))}
+      l.e.style.transform=`translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
+    });
+    _raf=requestAnimationFrame(frame);
+  };
+  _raf=requestAnimationFrame(frame);
+}
 function paint(){
+  stopMotion();
   const st=document.documentElement.style,mode=document.documentElement.dataset.theme;
   ['bg','panel','fg','mut','ac','on','bd','bgimg','bgsize','bgrep','bgpos'].forEach(k=>st.removeProperty('--'+k));
   if(!THEME)return;
   const m=THEME[mode]||THEME.all,v={...THEME.all.v,...m.v},L=m.l.length?m.l:THEME.all.l;
   for(const k in v)if(THEME_KEYS[k])st.setProperty('--'+THEME_KEYS[k],v[k]);
-  const it=[];L.forEach(a=>{try{it.push(...layer([...a]))}catch(e){}});it.reverse();
+  const list=[];L.forEach(o=>{try{layer([...o.a]).forEach(z=>list.push({...z,mods:o.mods||{}}))}catch(e){}});
+  if(list.some(z=>Object.keys(z.mods).length)&&!matchMedia('(prefers-reduced-motion: reduce)').matches){startMotion(list);return}
+  const it=[...list].reverse();
   if(it.length)[['bgimg','i'],['bgsize','s'],['bgrep','r'],['bgpos','p']].forEach(([n,f])=>st.setProperty('--'+n,it.map(z=>z[f]).join(',')));
 }
 /*THEME-ENGINE-END*/
