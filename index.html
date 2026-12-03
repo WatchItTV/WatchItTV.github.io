@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="dark"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>My Streaming Library</title>
+<title>WatchIt TV</title>
 <style>
 :root{--bg:#0f1220;--panel:#181c2e;--fg:#eef0f7;--mut:#8f95ad;--ac:#f2b134;--on:#1a1300;--bd:#2a3050}
 [data-theme=light]{--bg:#eef1f7;--panel:#fff;--fg:#151a2b;--mut:#5f6680;--ac:#b86e00;--on:#fff;--bd:#d5dbe9}
@@ -134,7 +134,8 @@ async function loadSource(s,i){
   const items=[];
   for(const [type,pre] of [['show',s.showsPrefix??'Shows/'],['movie',s.moviesPrefix??'Movies/']]){
     const m={};
-    for(const k of await listAll(s,pre)){
+    const ks=await listAll(s,pre);s['n_'+type]=ks.length;
+    for(const k of ks){
       const p=k.slice(pre.length).split('/');if(p.length<2)continue;
       const it=m[p[0]]??={id:`${i}:${type}:${p[0]}`,name:p[0],type,src:i,tags:[],rank:0,seasons:{},mv:type=='movie'?{id:`${i}:m:${p[0]}`,title:p[0]}:null};
       const f=p[p.length-1],im=IMG.test(f),md=MED.test(f);
@@ -221,7 +222,7 @@ function render(){
     row(m,'My List',L.filter(i=>S.list.has(i.id)));
     const c={};L.forEach(i=>i.tags.forEach(t=>c[t]=(c[t]||0)+1));
     Object.keys(c).sort((a,b)=>c[b]-c[a]).slice(0,8).forEach(t=>row(m,t,L.filter(i=>i.tags.includes(t))));
-    if(!L.length)m.innerHTML='<div class="empty">No titles found. Check the Buckets tab in your sheet and that your folders are inside Shows/ and Movies/.</div>';
+    if(!L.length)m.innerHTML='<div class="empty">No titles found.<br>'+SRC.map(x=>esc((x.name||'Bucket')+' ('+x.bucket+'): '+(x.n_show||0)+' files under "'+(x.showsPrefix||'Shows/')+'", '+(x.n_movie||0)+' files under "'+(x.moviesPrefix||'Movies/')+'"')).join('<br>')+'<br>Folder names are case-sensitive and each title folder needs at least one file in it.</div>';
     return;
   }
   const tags=[...new Set(L.flatMap(i=>i.tags))].sort(nat);
