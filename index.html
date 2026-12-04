@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="dark"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>WatchIt TV</title>
+<title>My Streaming Library</title>
 <style>
 :root{--bg:#0f1220;--panel:#181c2e;--fg:#eef0f7;--mut:#8f95ad;--ac:#f2b134;--on:#1a1300;--bd:#2a3050}
 [data-theme=light]{--bg:#eef1f7;--panel:#fff;--fg:#151a2b;--mut:#5f6680;--ac:#b86e00;--on:#fff;--bd:#d5dbe9}
@@ -87,7 +87,7 @@ textarea{height:200px;font:12px monospace}.err{color:#ef5350;min-height:1.3em}
 <script>
 /* ===== CONFIG: edit this block ===== */
 const CONFIG={
-  sheetsUrl:'https://script.google.com/macros/s/AKfycby0n1f3bOAqSmx91aUPatpS3wHfRkW24qnlCYN8eNww7_dDK43LJlWwguWFFSS3Yjnu/exec',
+  sheetsUrl:'https://script.google.com/macros/s/AKfycbwTnGu_rAciC1pdgPYEpTu1Ln3LS3TbqQi6eCcF71K6MYWlFL7N99oLSLp_Iqsa_Tq_/exec',
   // Optional fallback. Buckets listed on the sheet's Buckets tab replace this list.
   // One entry per bucket. Add as many iDrive accounts / buckets as you like.
   // Leave accessKey/secretKey empty for public-read buckets (recommended on a public repo).
@@ -166,6 +166,7 @@ async function api(b){
   const t=await r.text();
   let j;try{j=JSON.parse(t)}catch(e){throw new Error('the script returned a web page, not data. Set "Who has access" to Anyone, redeploy, and check the script has no errors')}
   if(j.kicked){localStorage.removeItem('nfSess');alert('You were signed out because this device is not linked to the account.');location.reload()}
+  if(!j.ok&&b.action!='login')throw new Error(j.error||'the script refused the request');
   return j;
 }
 async function signIn(u,p,tok){
@@ -181,6 +182,7 @@ async function signIn(u,p,tok){
 }
 
 /* ---------- UI ---------- */
+const saveFail=e=>toast('Could not save your data: '+e.message,9000);
 function toast(t,ms=3500){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,ms)}
 async function img(el,i,key){if(!key)return el.remove();el.onerror=()=>el.remove();el.src=await url(i,key)}
 const pct=id=>{const p=S.prog[id];return p&&p.d?Math.min(100,p.t/p.d*100):0};
@@ -195,7 +197,7 @@ function dropProgress(it){
   const ids=flat(it).map(e=>e.id).filter(id=>S.prog[id]);
   if(!ids.length)return;
   if(!confirm('Remove "'+it.name+'" from Continue watching? Your saved position will be erased.'))return;
-  ids.forEach(id=>{delete S.prog[id];api({action:'clear',id}).catch(()=>{})});
+  ids.forEach(id=>{delete S.prog[id];api({action:'clear',id}).catch(saveFail)});
   render();
 }
 /* ---- sponsored slots (ads.json) ---- */
@@ -274,7 +276,7 @@ function openItem(it){
   img(b.querySelector('.hd img'),it.src,it.img);
   b.querySelectorAll('img[data-k]').forEach(im=>img(im,it.src,im.dataset.k));
   if($('#rmc'))$('#rmc').onclick=()=>{dropProgress(it);openItem(it)};
-  $('#wl').onclick=()=>{const on=!S.list.has(it.id);on?S.list.add(it.id):S.list.delete(it.id);api({action:'list',id:it.id,on}).catch(()=>toast('Could not save My List'));openItem(it);render()};
+  $('#wl').onclick=()=>{const on=!S.list.has(it.id);on?S.list.add(it.id):S.list.delete(it.id);api({action:'list',id:it.id,on}).catch(saveFail);openItem(it);render()};
   $('#dt').hidden=false;
 }
 async function addSubs(x,v){
@@ -302,8 +304,8 @@ async function play(id){
 }
 function save(){
   const v=$('#v');if(!cur||!v.duration)return;const id=cur.ep.id,rem=v.duration-v.currentTime;
-  if(rem<=300){if(S.prog[id]){delete S.prog[id];api({action:'clear',id}).catch(()=>{})}return}
-  S.prog[id]={t:v.currentTime,d:v.duration,u:Date.now()};api({action:'progress',id,t:Math.floor(v.currentTime),d:Math.floor(v.duration)}).catch(()=>{});
+  if(rem<=300){if(S.prog[id]){delete S.prog[id];api({action:'clear',id}).catch(saveFail)}return}
+  S.prog[id]={t:v.currentTime,d:v.duration,u:Date.now()};api({action:'progress',id,t:Math.floor(v.currentTime),d:Math.floor(v.duration)}).catch(saveFail);
 }
 function closePlayer(){const v=$('#v');save();v.querySelectorAll('track').forEach(t=>t.remove());v.pause();v.removeAttribute('src');v.load();$('#pl').hidden=true;cur=null;render();if(!$('#dt').hidden&&0)0}
 $('#v').ontimeupdate=()=>{if(Date.now()-last>60000){last=Date.now();save()}};
