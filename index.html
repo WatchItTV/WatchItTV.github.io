@@ -18,11 +18,13 @@ select{background:var(--panel);color:var(--fg);border:1px solid var(--bd);border
 button:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 button.p{background:var(--ac);border-color:var(--ac);color:var(--on);font-weight:700}
 header{position:sticky;top:0;z-index:5;display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:10px 20px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--bd)}
-.logo{width:210px;height:68px;display:grid;place-items:center}
-.logo img{max-width:100%;max-height:100%}
+:root{--logo-h:44px}
+.logo{width:140px;height:var(--logo-h);display:grid;place-items:center}
+.logo.has{width:auto}
+.logo img{height:var(--logo-h);width:auto;max-width:240px;object-fit:contain;display:block}
 .logo .ph{width:100%;height:100%;border:2px dashed var(--bd);border-radius:6px;display:grid;place-items:center;color:var(--mut);font-size:12px}
 .logo.has .ph{display:none}
-@media(max-width:560px){.logo{width:150px;height:50px}}
+@media(max-width:560px){:root{--logo-h:34px}.logo{width:110px}}
 nav{display:flex;gap:2px}
 nav button{border:0;background:none;color:var(--mut);border-radius:0;border-bottom:2px solid transparent}
 nav button.on{color:var(--fg);font-weight:700;border-color:var(--ac)}
