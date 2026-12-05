@@ -29,7 +29,14 @@ nav button.on{color:var(--fg);font-weight:700;border-color:var(--ac)}
 #q{flex:1;min-width:140px;max-width:340px;margin-left:auto;padding:8px 14px;border-radius:20px;border:1px solid var(--bd);background:var(--panel)}
 main{padding:12px 20px 40px}
 h2.r{margin:24px 0 10px;font-size:19px}
-.row{display:flex;gap:12px;overflow-x:auto;padding-bottom:8px}.row .card{flex:0 0 150px}
+.row{display:flex;gap:12px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none;scroll-snap-type:x proximity}.row::-webkit-scrollbar{display:none}.row .card{flex:0 0 150px;scroll-snap-align:start}
+.rw{position:relative}
+.arr{position:absolute;top:92px;width:42px;height:42px;padding:0;border-radius:50%;z-index:4;opacity:0;pointer-events:none;transition:opacity .2s;background:var(--panel);color:var(--fg);border:1px solid var(--bd);box-shadow:0 2px 10px #0006;font-size:18px;line-height:1}
+.arr.l{left:6px}.arr.r{right:6px}
+.rw.canl:hover .arr.l,.rw.canr:hover .arr.r{opacity:1;pointer-events:auto}
+@media(hover:none){.arr{display:none}}
+*{scrollbar-width:thin;scrollbar-color:var(--bd) transparent}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:var(--bd);border-radius:8px}::-webkit-scrollbar-track{background:transparent}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px}
 .card{position:relative;cursor:pointer}
 .card p{margin:6px 0 0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -220,8 +227,14 @@ function withAds(list){
 function row(m,t,list,pids){
   if(!list.length)return;
   m.insertAdjacentHTML('beforeend',`<h2 class="r">${esc(t)}</h2>`);
-  const r=document.createElement('div');r.className='row';list.forEach((it,n)=>r.append(it.ad?adCard(it.ad):card(it,pids&&pids[n])));m.append(r);
+  const w=document.createElement('div');w.className='rw';
+  const r=document.createElement('div');r.className='row';list.forEach((it,n)=>r.append(it.ad?adCard(it.ad):card(it,pids&&pids[n])));
+  const mk=(c,t,d)=>{const b=document.createElement('button');b.className='arr '+c;b.innerHTML=t;b.setAttribute('aria-label',d>0?'Scroll right':'Scroll left');b.onclick=()=>r.scrollBy({left:d*r.clientWidth*.85,behavior:'smooth'});return b};
+  w.append(r,mk('l','&#10094;',-1),mk('r','&#10095;',1));m.append(w);
+  w._u=()=>{w.classList.toggle('canl',r.scrollLeft>4);w.classList.toggle('canr',r.scrollLeft+r.clientWidth<r.scrollWidth-4)};
+  r.addEventListener('scroll',w._u,{passive:true});setTimeout(w._u,0);
 }
+addEventListener('resize',()=>document.querySelectorAll('.rw').forEach(w=>w._u&&w._u()));
 function renderAccount(m){
   const un=S.items.filter(i=>i.rank>S.rank).length,mode=document.documentElement.dataset.theme,cp=document.documentElement.dataset.palette;
   m.innerHTML=`<div class="set"><h2 style="margin-top:8px">Account</h2>
