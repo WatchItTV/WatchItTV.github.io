@@ -68,7 +68,6 @@ h2.r{margin:24px 0 10px;font-size:19px}
 textarea{height:200px;font:12px monospace}.err{color:#ef5350;min-height:1.3em}
 .empty{color:var(--mut);padding:30px 0}
 @media(max-width:560px){.hd{flex-direction:column}.hd .pos{width:min(260px,70%)}.hd h2{font-size:28px}}
-.cx{position:absolute;top:6px;right:6px;z-index:3;width:28px;height:28px;padding:0;border-radius:50%;background:#000b;color:#fff;border:0;line-height:1;font-size:14px}
 .card.ad .pos{border-style:dashed}.spon{position:absolute;top:6px;left:6px;z-index:2;background:#fff;color:#111;font-size:11px;font-weight:700;padding:2px 6px;border-radius:4px}
 </style></head><body>
 
@@ -108,7 +107,7 @@ const CONFIG={
 /* ==================================== */
 
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const IMG=/\.(jpe?g|png|webp|avif|gif)$/i,MED=/\.(mp4|m4v|webm|mov|mkv|mp3|m4a)$/i,SUB=/\.(vtt|srt)$/i,nat=(a,b)=>a.localeCompare(b,undefined,{numeric:true});
+const IMG=/\.(jpe?g|png|webp|avif|gif)$/i,MED=/\.(mp4|m4v|webm|mov|mkv|mp3|m4a)$/i,SUB=/\.(vtt|srt)$/i,nat=(a,b)=>a.localeCompare(b,undefined,{numeric:true}),byRnd=(a,b)=>(a.rnd||0)-(b.rnd||0);
 const S={rank:0,list:new Set(),prog:{},items:[],media:{},view:'home',q:'',tag:''};
 let sess=JSON.parse(localStorage.nfSess||'null'),cur=null,last=0,SRC=CONFIG.sources;
 const DEVID=localStorage.nfDev||(localStorage.nfDev=(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2)));const cache={};
@@ -198,9 +197,8 @@ const pct=id=>{const p=S.prog[id];return p&&p.d?Math.min(100,p.t/p.d*100):0};
 const bar=id=>S.prog[id]?`<div class="bar"><i style="width:${pct(id)}%"></i></div>`:'';
 function card(it,pid){
   const d=document.createElement('div');d.className='card'+(it.rank>S.rank?' lock':'');
-  d.innerHTML=`<div class="pos"><img alt=""><span>${esc(it.name)}</span>${it.rank?`<b class="rk">Tier ${it.rank}</b>`:''}${it.rank>S.rank?`<span class="lk">Requires tier ${it.rank}</span>`:''}${pid?'<button class="cx" title="Remove from Continue watching">&#10005;</button>':''}</div><p>${esc(it.name)}</p>${pid?bar(pid):''}`;
-  img(d.querySelector('img'),it.src,it.img);d.onclick=()=>openItem(it);
-  const cx=d.querySelector('.cx');if(cx)cx.onclick=e=>{e.stopPropagation();dropProgress(it)};return d;
+  d.innerHTML=`<div class="pos"><img alt=""><span>${esc(it.name)}</span>${it.rank?`<b class="rk">Tier ${it.rank}</b>`:''}${it.rank>S.rank?`<span class="lk">Requires tier ${it.rank}</span>`:''}</div><p>${esc(it.name)}</p>${pid?bar(pid):''}`;
+  img(d.querySelector('img'),it.src,it.img);d.onclick=()=>openItem(it);return d;
 }
 function dropProgress(it){
   const ids=flat(it).map(e=>e.id).filter(id=>S.prog[id]);
@@ -261,12 +259,12 @@ function render(){
   else if(v=='movies')L=L.filter(i=>i.type=='movie');
   else if(v=='list')L=L.filter(i=>S.list.has(i.id));
   if(v=='home'&&!q){
-    row(m,'All titles',withAds(L));
+    row(m,'All titles',withAds([...L].sort(byRnd)));
     const seen=new Set(),cw=Object.entries(S.prog).sort((a,b)=>b[1].u-a[1].u).map(([id])=>[id,S.media[id]]).filter(([id,x])=>x&&!seen.has(x.it.id)&&seen.add(x.it.id));
     row(m,'Continue watching',cw.map(x=>x[1].it),cw.map(x=>x[0]));
     row(m,'My List',L.filter(i=>S.list.has(i.id)));
     const c={};L.forEach(i=>i.tags.forEach(t=>c[t]=(c[t]||0)+1));
-    Object.keys(c).sort((a,b)=>c[b]-c[a]).slice(0,8).forEach(t=>row(m,t,L.filter(i=>i.tags.includes(t))));
+    Object.keys(c).sort((a,b)=>c[b]-c[a]).slice(0,8).forEach(t=>row(m,t,L.filter(i=>i.tags.includes(t)).sort(byRnd)));
     if(!L.length)m.innerHTML='<div class="empty">No titles found.<br>'+SRC.map(x=>esc((x.name||'Bucket')+' ('+x.bucket+'): '+(x.n_show||0)+' files under "'+(x.showsPrefix||'Shows/')+'", '+(x.n_movie||0)+' files under "'+(x.moviesPrefix||'Movies/')+'"')).join('<br>')+'<br>Folder names are case-sensitive and each title folder needs at least one file in it.</div>';
     return;
   }
@@ -469,7 +467,7 @@ async function boot(){
   $('main').innerHTML='<div class="empty">Loading your library…</div>';
   const res=await Promise.allSettled(SRC.map(loadSource));
   S.items=[];res.forEach((r,i)=>r.status=='fulfilled'?S.items.push(...r.value):toast((SRC[i].name||'Bucket')+': '+r.reason.message+' | page origin: '+location.origin+' | endpoint: '+SRC[i].endpoint+' | bucket: '+SRC[i].bucket+' | keys: '+(SRC[i].accessKey?'set':'EMPTY')+' | source: '+S.srcInfo,20000));
-  S.items.forEach(it=>flat(it).forEach(e=>S.media[e.id]={it,ep:e}));
+  S.items.forEach(it=>{it.rnd=Math.random();flat(it).forEach(e=>S.media[e.id]={it,ep:e})});
   await adsP;render();
 }
 (async()=>{
