@@ -87,7 +87,7 @@ textarea{height:200px;font:12px monospace}.err{color:#ef5350;min-height:1.3em}
  <button class="p" style="width:100%">Sign in</button>
 </form></div>
 
-<div class="ov" id="in" hidden style="background:#000;padding:0;z-index:40"><img src="logo.png" alt="" onerror="this.remove()" style="position:absolute;max-width:420px;max-height:40%"><video id="iv" playsinline oncontextmenu="return false" style="position:relative;max-width:100%;max-height:100%;background:transparent"></video><button id="it" class="p" hidden style="position:absolute;bottom:25%">Tap to play</button><button id="is" style="position:fixed;bottom:20px;right:20px">Skip</button></div>
+<div class="ov" id="in" hidden style="background:#000;padding:0;z-index:40"><img src="logo.png" alt="" onerror="this.remove()" style="position:absolute;max-width:420px;max-height:40%"><video id="iv" playsinline oncontextmenu="return false" style="position:relative;max-width:100%;max-height:100%;background:transparent"></video><button id="is" style="position:fixed;bottom:20px;right:20px">Skip</button></div>
 <div class="ov" id="dt" hidden><div class="box" id="dbox"></div></div>
 <div class="ov" id="pl" hidden><div style="width:100%"><div class="pb"><button id="pc">Close</button><b id="pt"></b></div><video id="v" controls controlsList="nodownload noremoteplayback" playsinline oncontextmenu="return false"></video></div></div>
 <div id="toast" hidden></div>
@@ -109,7 +109,7 @@ const CONFIG={
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const IMG=/\.(jpe?g|png|webp|avif|gif)$/i,MED=/\.(mp4|m4v|webm|mov|mkv|mp3|m4a)$/i,SUB=/\.(vtt|srt)$/i,nat=(a,b)=>a.localeCompare(b,undefined,{numeric:true}),VISIT=Math.random().toString(36).slice(2),rowOrder=t=>(a,b)=>hash(VISIT+t+a.id)-hash(VISIT+t+b.id);
 const S={rank:0,list:new Set(),prog:{},items:[],media:{},view:'home',q:'',tag:''};
-let sess=JSON.parse(localStorage.nfSess||'null'),cur=null,last=0,SRC=CONFIG.sources;
+let sess=JSON.parse(localStorage.nfSess||'null'),cur=null,last=0,SRC=CONFIG.sources,lastRefresh=Date.now(),refreshing=false;
 const DEVID=localStorage.nfDev||(localStorage.nfDev=(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2)));const cache={};
 
 /* ---------- S3 (path-style, SigV4 query signing when keys are given) ---------- */
@@ -177,17 +177,36 @@ async function api(b){
   if(!j.ok&&b.action!='login')throw new Error(j.error||'the script refused the request');
   return j;
 }
+function applyLogin(r,p){
+  S.rank=r.rank;S.list=new Set(r.list);S.prog=r.prog;S.srcInfo=r.sources===undefined?'script is the OLD version (no sources field)':(r.sources.length?'from sheet':'Buckets tab empty, misnamed, or rows missing Endpoint/Bucket');sess={user:r.user,pass:p,token:r.token};
+  if(r.sources&&r.sources.length)SRC=r.sources.map(x=>({name:x.name,endpoint:'https://'+String(x.endpoint).trim().replace(/^https?:\/\//,'').replace(/\/+$/,''),region:x.region||'',bucket:x.bucket,accessKey:x.accessKey,secretKey:x.secretKey,showsPrefix:x.showsPrefix||'Shows/',moviesPrefix:x.moviesPrefix||'Movies/'}));
+  localStorage.nfSess=JSON.stringify(sess);
+}
 async function signIn(u,p,tok){
   sess={user:u,pass:p,token:tok||''};
   try{
     const r=await api({action:'login',dev:navigator.userAgent.slice(0,90)});
     if(!r.ok){sess=null;return r.error||'Sign-in failed'}
-    S.rank=r.rank;S.list=new Set(r.list);S.prog=r.prog;S.srcInfo=r.sources===undefined?'script is the OLD version (no sources field)':(r.sources.length?'from sheet':'Buckets tab empty, misnamed, or rows missing Endpoint/Bucket');sess={user:r.user,pass:p,token:r.token};
-    if(r.sources&&r.sources.length)SRC=r.sources.map(x=>({name:x.name,endpoint:'https://'+String(x.endpoint).trim().replace(/^https?:\/\//,'').replace(/\/+$/,''),region:x.region||'',bucket:x.bucket,accessKey:x.accessKey,secretKey:x.secretKey,showsPrefix:x.showsPrefix||'Shows/',moviesPrefix:x.moviesPrefix||'Movies/'}));
-    localStorage.nfSess=JSON.stringify(sess);
+    applyLogin(r,p);
   }catch(e){sess=null;return 'Could not reach the Google Sheets script: '+e.message}
   return '';
 }
+/* ---- sign in again every so often, and when you come back after a while ---- */
+const EVERY=30*60*1000,AWAY=10*60*1000;
+async function refreshSession(){
+  if(!sess||refreshing||!$('#pl').hidden)return;
+  refreshing=true;
+  try{
+    const r=await api({action:'login',dev:navigator.userAgent.slice(0,90)});
+    if(!r.ok){localStorage.removeItem('nfSess');alert('You were signed out: '+(r.error||'please sign in again')+'.');location.reload();return}
+    applyLogin(r,sess.pass);lastRefresh=Date.now();
+    Object.keys(cache).forEach(k=>delete cache[k]);
+    updateMe();render();
+  }catch(e){/* offline or the script is busy: try again next time */}
+  finally{refreshing=false}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastRefresh>AWAY)refreshSession()});
+addEventListener('online',()=>{if(Date.now()-lastRefresh>AWAY)refreshSession()});
 
 /* ---------- UI ---------- */
 const saveFail=e=>toast('Could not save your data: '+e.message,9000);
@@ -509,13 +528,14 @@ async function intro(){
     let ok=false;try{ok=(await fetch(f,{method:'HEAD'})).ok}catch(e){}
     if(!ok)continue;
     return new Promise(done=>{
-      const o=$('#in'),v=$('#iv'),end=()=>{$('#it').hidden=true;o.hidden=true;v.pause();v.removeAttribute('src');done()};
-      v.onended=end;v.onerror=end;$('#is').onclick=end;v.src=f;o.hidden=false;$('#it').onclick=()=>{$('#it').hidden=true;v.play().catch(end)};v.play().catch(()=>{$('#it').hidden=false});
+      const o=$('#in'),v=$('#iv'),end=()=>{o.hidden=true;v.pause();v.removeAttribute('src');done()};
+      v.onended=end;v.onerror=end;$('#is').onclick=end;v.src=f;o.hidden=false;
+      v.play().catch(()=>{if(/\.(mp3|m4a)$/i.test(f))return end();v.muted=true;v.play().catch(end)});
     });
   }
 }
 async function boot(){
-  $('#lg').hidden=true;updateMe();setInterval(()=>{if(sess)api({action:'ping'}).catch(()=>{})},120000);
+  $('#lg').hidden=true;updateMe();lastRefresh=Date.now();setInterval(()=>{if(sess)api({action:'ping'}).catch(()=>{})},120000);setInterval(refreshSession,EVERY);
   $('main').innerHTML='<div class="empty">Loading your library…</div>';
   const res=await Promise.allSettled(SRC.map(loadSource));
   S.items=[];res.forEach((r,i)=>r.status=='fulfilled'?S.items.push(...r.value):toast((SRC[i].name||'Bucket')+': '+r.reason.message+' | page origin: '+location.origin+' | endpoint: '+SRC[i].endpoint+' | bucket: '+SRC[i].bucket+' | keys: '+(SRC[i].accessKey?'set':'EMPTY')+' | source: '+S.srcInfo,20000));
