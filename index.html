@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="dark"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>WatchIt TV</title>
+<title>My Streaming Library</title>
 <style>
 :root{--bg:#0f1220;--panel:#181c2e;--fg:#eef0f7;--mut:#8f95ad;--ac:#f2b134;--on:#1a1300;--bd:#2a3050}
 [data-theme=light]{--bg:#eef1f7;--panel:#fff;--fg:#151a2b;--mut:#5f6680;--ac:#b86e00;--on:#fff;--bd:#d5dbe9}
@@ -12,6 +12,7 @@ button{background:var(--panel);border:1px solid var(--bd);border-radius:8px;padd
 .set{max-width:560px}.set h2{font-size:19px;margin:26px 0 4px}
 .srow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--bd)}
 .mutp{color:var(--mut);margin:10px 0}
+.big{font-size:30px;line-height:1}.bad{color:#ef5350}.banner{padding:12px 14px;border:1px solid var(--ac);border-radius:10px;background:var(--panel);margin:12px 0}
 .rk2{background:var(--ac);color:var(--on);border-radius:4px;padding:1px 7px;font-size:12px;font-weight:700;margin-left:4px}
 #me{border-radius:20px;padding:6px 12px}
 select{background:var(--panel);color:var(--fg);border:1px solid var(--bd);border-radius:8px;padding:8px 10px;font:inherit}
@@ -160,9 +161,9 @@ async function loadSource(s,i){
     await Promise.all(Object.values(m).map(async it=>{
       if(it.info)try{const j=await(await fetch(await url(i,it.info))).json();it.tags=(Array.isArray(j.tags)?j.tags:String(j.tags||'').split(',')).map(t=>String(t).trim()).filter(Boolean);it.rank=+(j.tier??j.rank)||0}catch(e){}
       if(it.mv)it.mv.img=it.img;
-      it.seasons=Object.values(it.seasons).sort((a,b)=>nat(a.name,b.name)).map(se=>({...se,eps:Object.values(se.eps).sort((a,b)=>nat(a.title,b.title))}));
+      it.seasons=Object.values(it.seasons).sort((a,b)=>nat(a.name,b.name)).map(se=>({...se,eps:Object.values(se.eps).filter(e=>e.file).sort((a,b)=>nat(a.title,b.title))})).filter(se=>se.eps.length);
     }));
-    items.push(...Object.values(m));
+    items.push(...Object.values(m).filter(it=>type=='movie'?(it.mv&&it.mv.file):it.seasons.length));
   }
   return items;
 }
@@ -177,8 +178,10 @@ async function api(b){
   if(!j.ok&&b.action!='login')throw new Error(j.error||'the script refused the request');
   return j;
 }
+const planOk=()=>!(S.billing&&S.billing.plan&&!S.billing.active);
+function setBilling(b){const old=JSON.stringify(S.billing);S.billing=b;if(JSON.stringify(b)!=old)render()}
 function applyLogin(r,p){
-  S.rank=r.rank;S.list=new Set(r.list);S.prog=r.prog;S.srcInfo=r.sources===undefined?'script is the OLD version (no sources field)':(r.sources.length?'from sheet':'Buckets tab empty, misnamed, or rows missing Endpoint/Bucket');sess={user:r.user,pass:p,token:r.token};
+  S.rank=r.rank;S.billing=r.billing||null;S.list=new Set(r.list);S.prog=r.prog;S.srcInfo=r.sources===undefined?'script is the OLD version (no sources field)':(r.sources.length?'from sheet':'Buckets tab empty, misnamed, or rows missing Endpoint/Bucket');sess={user:r.user,pass:p,token:r.token};
   if(r.sources&&r.sources.length)SRC=r.sources.map(x=>({name:x.name,endpoint:'https://'+String(x.endpoint).trim().replace(/^https?:\/\//,'').replace(/\/+$/,''),region:x.region||'',bucket:x.bucket,accessKey:x.accessKey,secretKey:x.secretKey,showsPrefix:x.showsPrefix||'Shows/',moviesPrefix:x.moviesPrefix||'Movies/'}));
   localStorage.nfSess=JSON.stringify(sess);
 }
@@ -256,10 +259,20 @@ function row(m,t,list,pids){
 addEventListener('resize',()=>document.querySelectorAll('.rw').forEach(w=>w._u&&w._u()));
 function renderAccount(m){
   const un=S.items.filter(i=>i.rank>S.rank).length,mode=document.documentElement.dataset.theme,cp=document.documentElement.dataset.palette;
+  const bl=S.billing,fd=ms=>new Date(ms).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}),unit=bl&&bl.period=='yearly'?'year':'month',left=bl&&bl.cost?Math.floor((bl.credits||0)/bl.cost):0;
+  const money=!bl?'':bl.plan?`<h2>Plan and credits</h2>
+   <div class="srow"><span>Credits</span><b class="big">${(bl.credits||0).toLocaleString()}</b></div>
+   <div class="srow"><span>Plan</span><b>${esc(bl.plan)}</b></div>
+   ${bl.cost!=null?`<div class="srow"><span>Cost</span><span>${bl.cost.toLocaleString()} credit${bl.cost==1?'':'s'} per ${unit}</span></div>`:''}
+   <div class="srow"><span>${bl.active?'Next charge':'Status'}</span><span>${bl.active?(bl.renews?fd(bl.renews):'-'):'<b class="bad">Expired: not enough credits</b>'}</span></div>
+   ${bl.active&&bl.cost?`<p class="mutp">Enough credits for ${left} more ${unit}${left==1?'':'s'} after the next charge.</p>`:''}
+   ${bl.active?'':`<p class="mutp">Ask the owner to add credits. Your plan restarts the next time you sign in.</p>`}`
+   :`<h2>Credits</h2><div class="srow"><span>Credits</span><b class="big">${(bl.credits||0).toLocaleString()}</b></div><p class="mutp">No plan is set for this account.</p>`;
   m.innerHTML=`<div class="set"><h2 style="margin-top:8px">Account</h2>
    <div class="srow"><span>Username</span><b>${esc(sess.user)}</b></div>
    <div class="srow"><span>Tier</span><span class="rk2">Tier ${S.rank}</span></div>
    <p class="mutp">You can watch titles up to tier ${S.rank}.${un?` ${un} title${un>1?'s are':' is'} locked at a higher tier.`:''}</p>
+   ${money}
    <h2>Appearance</h2>
    <div class="srow"><span>Colour theme</span><select id="ts">${PAL.map(t=>`<option value="${esc(t.id)}"${t.id==cp?' selected':''}>${esc(t.name)}</option>`).join('')}</select></div>
    <div class="srow"><span>Mode</span><span><button data-m="dark"${mode=='dark'?' class="p"':''}>Dark</button> <button data-m="light"${mode=='light'?' class="p"':''}>Light</button></span></div>
@@ -270,6 +283,7 @@ function renderAccount(m){
 }
 function render(){
   const m=$('main'),q=S.q.trim().toLowerCase(),v=S.view;m.innerHTML='';
+  if(!planOk())m.insertAdjacentHTML('beforeend','<div class="note banner">Your plan has expired because there are not enough credits. Open your account (top right) to see your balance, and ask the owner to add credits.</div>');
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v==v&&!q));
   if(v=='account'&&!q){renderAccount(m);return}
   let L=S.items;
@@ -284,7 +298,7 @@ function render(){
     row(m,'My List',L.filter(i=>S.list.has(i.id)));
     const c={};L.forEach(i=>i.tags.forEach(t=>c[t]=(c[t]||0)+1));
     Object.keys(c).sort((a,b)=>c[b]-c[a]).slice(0,8).forEach(t=>row(m,t,L.filter(i=>i.tags.includes(t)).sort(rowOrder(t))));
-    if(!L.length)m.innerHTML='<div class="empty">No titles found.<br>'+SRC.map(x=>esc((x.name||'Bucket')+' ('+x.bucket+'): '+(x.n_show||0)+' files under "'+(x.showsPrefix||'Shows/')+'", '+(x.n_movie||0)+' files under "'+(x.moviesPrefix||'Movies/')+'"')).join('<br>')+'<br>Folder names are case-sensitive and each title folder needs at least one file in it.</div>';
+    if(!L.length)m.innerHTML='<div class="empty">No titles found.<br>'+SRC.map(x=>esc((x.name||'Bucket')+' ('+x.bucket+'): '+(x.n_show||0)+' files under "'+(x.showsPrefix||'Shows/')+'", '+(x.n_movie||0)+' files under "'+(x.moviesPrefix||'Movies/')+'"')).join('<br>')+'<br>Folder names are case-sensitive. A title only shows once it has a video file in it.</div>';
     return;
   }
   const tags=[...new Set(L.flatMap(i=>i.tags))].sort(nat);
@@ -302,7 +316,7 @@ function openItem(it){
    <div class="hd"><div class="pos"><img alt=""><span>${esc(it.name)}</span></div><div><h2>${esc(it.name)}</h2>
    <div>${it.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>
    ${it.rank?`<div class="note">${lk?`Requires tier ${it.rank}. Your tier is ${S.rank}.`:`Tier ${it.rank}`}</div>`:''}
-   <p style="display:flex;gap:8px;flex-wrap:wrap"><button class="p" data-p="${tgt?esc(tgt.id):''}"${!lk&&tgt&&tgt.file?'':' disabled'}>${res?'Resume':'Play'}</button>${res?'<button id="rmc">Remove from Continue watching</button>':''}<button id="wl">${S.list.has(it.id)?'Remove from My List':'Add to My List'}</button></p></div></div>`+
+   <p style="display:flex;gap:8px;flex-wrap:wrap"><button class="p" data-p="${tgt?esc(tgt.id):''}"${!lk&&tgt&&tgt.file&&planOk()?'':' disabled'}>${res?'Resume':'Play'}</button>${res?'<button id="rmc">Remove from Continue watching</button>':''}<button id="wl">${S.list.has(it.id)?'Remove from My List':'Add to My List'}</button></p></div></div>`+
    (it.type=='show'?it.seasons.map(se=>`<div class="sh"><div class="pos"><img data-k="${esc(se.img||'')}" alt=""></div><h3>${esc(se.name)}</h3></div>`+
      se.eps.map(e=>`<div class="ep" data-p="${esc(e.id)}"><div>${esc(e.title)}${e.file?'':' <span class="tag">(no video yet)</span>'}${bar(e.id)}</div></div>`).join('')).join(''):'');
   img(b.querySelector('.hd img'),it.src,it.img);
@@ -326,6 +340,7 @@ async function addSubs(x,v){
 async function play(id){
   const x=S.media[id];if(!x)return;
   if(x.it.rank>S.rank)return toast(`Requires tier ${x.it.rank}. Your tier is ${S.rank}.`);
+  if(!planOk())return toast('Your plan has expired because there are not enough credits. Ask the owner to add credits.',7000);
   if(!x.ep.file)return toast('No video file has been added for this yet.');
   cur=x;const v=$('#v');last=Date.now();
   $('#pt').textContent=x.it.type=='movie'?x.it.name:x.it.name+' – '+x.ep.title;
@@ -535,7 +550,7 @@ async function intro(){
   }
 }
 async function boot(){
-  $('#lg').hidden=true;updateMe();lastRefresh=Date.now();setInterval(()=>{if(sess)api({action:'ping'}).catch(()=>{})},120000);setInterval(refreshSession,EVERY);
+  $('#lg').hidden=true;updateMe();lastRefresh=Date.now();setInterval(()=>{if(sess)api({action:'ping'}).then(x=>{if(x&&x.billing)setBilling(x.billing)}).catch(()=>{})},120000);setInterval(refreshSession,EVERY);
   $('main').innerHTML='<div class="empty">Loading your library…</div>';
   const res=await Promise.allSettled(SRC.map(loadSource));
   S.items=[];res.forEach((r,i)=>r.status=='fulfilled'?S.items.push(...r.value):toast((SRC[i].name||'Bucket')+': '+r.reason.message+' | page origin: '+location.origin+' | endpoint: '+SRC[i].endpoint+' | bucket: '+SRC[i].bucket+' | keys: '+(SRC[i].accessKey?'set':'EMPTY')+' | source: '+S.srcInfo,20000));
