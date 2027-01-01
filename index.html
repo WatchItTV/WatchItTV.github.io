@@ -176,7 +176,7 @@ const url=(i,key)=>cache[i+key]||(cache[i+key]=s3url(SRC[i],key));
 async function listAll(s,prefix){
   const out=[];let tok;
   do{const q={'list-type':'2',prefix};if(tok)q['continuation-token']=tok;
-    const r=await fetch(await s3url(s,'',q));if(!r.ok){const t=await r.text(),c=(t.match(/<Code>(.*?)<\/Code>/)||[])[1],m=(t.match(/<Message>(.*?)<\/Message>/)||[])[1];throw new Error('list failed ('+r.status+') '+(c||'')+(m?': '+m:''))}
+    const r=await fetch(await s3url(s,'',q));if(!r.ok)throw new Error('Could not load')
     const x=new DOMParser().parseFromString(await r.text(),'text/xml');
     x.querySelectorAll('Contents > Key').forEach(k=>out.push(k.textContent));
     tok=(function(t){return t?t.textContent:undefined})(x.querySelector('NextContinuationToken'));
@@ -214,7 +214,7 @@ const flat=it=>it.type=='movie'?[it.mv]:[].concat.apply([],it.seasons.map(se=>se
 async function api(b){
   const r=await fetch(CONFIG.sheetsUrl,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({...sess,devId:DEVID,...b})});
   const t=await r.text();
-  let j;try{j=JSON.parse(t)}catch(e){throw new Error('the script returned a web page, not data. Set "Who has access" to Anyone, redeploy, and check the script has no errors')}
+  let j;try{j=JSON.parse(t)}catch(e){throw new Error('Service unavailable')}
   if(j.kicked){localStorage.removeItem('nfSess');alert('You were signed out because this device is not linked to the account.');location.reload()}
   if(!j.ok&&b.action!='login')throw new Error(j.error||'the script refused the request');
   return j;
@@ -222,7 +222,7 @@ async function api(b){
 const planOk=()=>!(S.billing&&S.billing.plan&&!S.billing.active);
 function setBilling(b){const old=JSON.stringify(S.billing);S.billing=b;if(JSON.stringify(b)!=old)render()}
 function applyLogin(r,p){
-  S.rank=r.rank;S.billing=r.billing||null;S.list=new Set(r.list);S.prog=r.prog;S.srcInfo=r.sources===undefined?'script is the OLD version (no sources field)':(r.sources.length?'from sheet':'Buckets tab empty, misnamed, or rows missing Endpoint/Bucket');sess={user:r.user,pass:p,token:r.token};
+  S.rank=r.rank;S.billing=r.billing||null;S.list=new Set(r.list);S.prog=r.prog;sess={user:r.user,pass:p,token:r.token};
   if(r.sources&&r.sources.length)SRC=r.sources.map(x=>({name:x.name,endpoint:'https://'+String(x.endpoint).trim().replace(/^https?:\/\//,'').replace(/\/+$/,''),region:x.region||'',bucket:x.bucket,accessKey:x.accessKey,secretKey:x.secretKey,showsPrefix:x.showsPrefix||'Shows/',moviesPrefix:x.moviesPrefix||'Movies/'}));
   localStorage.nfSess=JSON.stringify(sess);
 }
@@ -232,7 +232,7 @@ async function signIn(u,p,tok){
     const r=await api({action:'login',dev:navigator.userAgent.slice(0,90)});
     if(!r.ok){sess=null;return r.error||'Sign-in failed'}
     applyLogin(r,p);
-  }catch(e){sess=null;return 'Could not reach the Google Sheets script: '+e.message}
+  }catch(e){sess=null;return 'Could not sign in. Please try again.'}
   return '';
 }
 /* ---- sign in again every so often, and when you come back after a while ---- */
@@ -253,7 +253,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now(
 addEventListener('online',()=>{if(Date.now()-lastRefresh>AWAY)refreshSession()});
 
 /* ---------- UI ---------- */
-const saveFail=e=>toast('Could not save your data: '+e.message,9000);
+const saveFail=e=>toast('Could not save your data.',9000);
 function toast(t,ms=3500){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,ms)}
 async function img(el,i,key){if(!key)return el.remove();el.onerror=()=>el.remove();el.src=await url(i,key)}
 const pct=id=>{const p=S.prog[id];return p&&p.d?Math.min(100,p.t/p.d*100):0};
@@ -341,7 +341,7 @@ function render(){
     row(m,'My List',L.filter(i=>S.list.has(i.id)));
     const c={};L.forEach(i=>i.tags.forEach(t=>c[t]=(c[t]||0)+1));
     Object.keys(c).sort((a,b)=>c[b]-c[a]).slice(0,8).forEach(t=>row(m,t,L.filter(i=>i.tags.includes(t)).sort(rowOrder(t))));
-    if(!L.length)m.innerHTML='<div class="empty">No titles found.<br>'+SRC.map(x=>esc((x.name||'Bucket')+' ('+x.bucket+'): '+(x.n_show||0)+' files under "'+(x.showsPrefix||'Shows/')+'", '+(x.n_movie||0)+' files under "'+(x.moviesPrefix||'Movies/')+'"')).join('<br>')+'<br>Folder names are case-sensitive. A title only shows once it has a video file in it.</div>';
+    if(!L.length)m.innerHTML='<div class="empty">No titles found.<br>'+SRC.map(x=>esc(x.name||'Drive')).join('<br>')+'</div>';
     return;
   }
   const tags=[...new Set([].concat.apply([],L.map(i=>i.tags)))].sort(nat);
@@ -639,7 +639,7 @@ async function boot(){
   $('#lg').hidden=true;updateMe();lastRefresh=Date.now();setInterval(()=>{if(sess)api({action:'ping'}).then(x=>{if(x&&x.billing)setBilling(x.billing)}).catch(()=>{})},120000);setInterval(refreshSession,EVERY);
   $('main').innerHTML='<div class="empty">Loading your library…</div>';
   const res=await Promise.allSettled(SRC.map(loadSource));
-  S.items=[];res.forEach((r,i)=>r.status=='fulfilled'?S.items.push(...r.value):toast((SRC[i].name||'Bucket')+': '+r.reason.message+' | page origin: '+location.origin+' | endpoint: '+SRC[i].endpoint+' | bucket: '+SRC[i].bucket+' | keys: '+(SRC[i].accessKey?'set':'EMPTY')+' | source: '+S.srcInfo,20000));
+  S.items=[];res.forEach((r,i)=>r.status=='fulfilled'?S.items.push(...r.value):toast('Failed to reach '+(SRC[i].name||'drive'),8000 +'. Please contact a Representative about this.'));
   S.items.forEach(it=>{flat(it).forEach(e=>S.media[e.id]={it,ep:e})});
   await adsP;render();focusFirst();
 }
@@ -647,5 +647,94 @@ async function boot(){
   const ip=intro();
   if(sess){const err=await signIn(sess.user,sess.pass,sess.token);if(!err){await ip;return boot()}$('#le').textContent=err}
   await ip;$('#lg').hidden=false;
+})();
+</script>
+
+<script>
+/* TV cursor support. Load AFTER the main script. Active in TV mode, or with ?cursor=1 */
+(function(){
+const on=()=>tvMode()||/[?&]cursor=1/.test(location.search);
+const q=s=>document.querySelector(s),v=q('#v'),pl=q('#pl'),dt=q('#dt');
+const HIT='.card,.ep,.chip,button,a[href],input,select';
+
+const css=document.createElement('style');
+css.textContent=`
+html.cur .row{scroll-snap-type:none}
+html.cur #dbox .x{position:sticky;float:right;top:0;z-index:3}
+#tvc{position:fixed;left:0;right:0;bottom:0;padding:16px 32px 28px;background:#000c;color:#fff;z-index:3}
+#tvc button{background:#222;color:#fff;border-color:#555;min-width:110px;margin:0 6px;font-size:24px;padding:14px 22px}
+#tvc button:focus{background:var(--ac);color:var(--on)}
+#tvs{height:28px;background:#444;border-radius:6px;overflow:hidden;margin-bottom:14px;cursor:pointer}
+#tvs i{display:block;height:100%;width:0;background:var(--ac)}`;
+document.head.appendChild(css);
+
+/* player controls big enough to point at */
+const bar=document.createElement('div');bar.id='tvc';bar.hidden=true;
+bar.innerHTML='<div id="tvs"><i></i></div><button data-a="b">-10s</button><button data-a="p">Play / Pause</button><button data-a="f">+10s</button><button data-a="c">Subtitles</button><button data-a="s">Full screen</button><span id="tvt"></span>';
+pl.appendChild(bar);
+let timer;
+const toggle=()=>v.paused?v.play():v.pause();
+function wake(){
+  if(!on()||pl.hidden)return;
+  bar.hidden=false;clearTimeout(timer);
+  timer=setTimeout(()=>{if(!v.paused)bar.hidden=true},4000);
+}
+const fmt=s=>{s=Math.floor(s||0);const m=Math.floor(s/60)%60,h=Math.floor(s/3600),x=s%60;return (h?h+':'+(m<10?'0':''):'')+m+':'+(x<10?'0':'')+x};
+v.addEventListener('timeupdate',()=>{q('#tvs i').style.width=(v.duration?v.currentTime/v.duration*100:0)+'%';q('#tvt').textContent=' '+fmt(v.currentTime)+' / '+fmt(v.duration)});
+v.addEventListener('click',()=>{if(on()){toggle();wake()}});
+v.addEventListener('pause',wake);
+q('#tvs').onclick=e=>{const r=e.currentTarget.getBoundingClientRect();if(v.duration)v.currentTime=(e.clientX-r.left)/r.width*v.duration;wake()};
+bar.addEventListener('click',e=>{
+  const a=e.target.getAttribute('data-a');if(!a)return;
+  if(a=='p')toggle();
+  if(a=='b')v.currentTime-=10;
+  if(a=='f')v.currentTime+=10;
+  if(a=='s'){const f=pl.requestFullscreen||pl.webkitRequestFullscreen;if(document.fullscreenElement)document.exitFullscreen();else if(f)f.call(pl)}
+  if(a=='c'){const t=[].slice.call(v.textTracks),i=t.findIndex(x=>x.mode=='showing');t.forEach((x,n)=>x.mode=n==i+1?'showing':'disabled');toast(t[i+1]?'Subtitles: '+t[i+1].label:'Subtitles off')}
+  wake();
+});
+
+/* selector follows the cursor, and screen edges scroll */
+let x=-1,y=-1,el=null,since=0,raf=0;
+function step(){
+  raf=0;
+  if(!on()||!el||!pl.hidden)return;
+  let moved=false;
+  if(Date.now()-since>350){
+    const row=el.closest('.rw');
+    if(row){const r=row.querySelector('.row'),b=r.getBoundingClientRect(),d=x>innerWidth-90?12:x<90?-12:0;
+      if(d){const was=r.scrollLeft;r.scrollLeft+=d;moved=r.scrollLeft!=was}}
+    const d=y>innerHeight-80?12:y<50?-12:0;
+    if(d){const box=dt.hidden?document.scrollingElement:q('#dbox'),was=box.scrollTop;box.scrollTop+=d;moved=moved||box.scrollTop!=was}
+  }
+  const edge=x<90||x>innerWidth-90||y<50||y>innerHeight-80;
+  if(moved||(edge&&Date.now()-since<=350))raf=requestAnimationFrame(step);
+}
+document.addEventListener('mousemove',e=>{
+  if(e.clientX==x&&e.clientY==y)return;
+  const edgeNow=a=>a.x<90||a.x>innerWidth-90||a.y<50||a.y>innerHeight-80,wasEdge=edgeNow({x,y});
+  x=e.clientX;y=e.clientY;el=e.target;
+  document.documentElement.classList.toggle('cur',on());
+  if(!on())return;
+  wake();
+  if(!wasEdge)since=Date.now();
+  const t=el.closest(HIT),a=document.activeElement;
+  if(t&&t!==a&&!t.disabled&&!(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)))t.focus({preventScroll:true});
+  if(edgeNow({x,y})&&!raf)raf=requestAnimationFrame(step);
+});
+document.addEventListener('mouseout',e=>{if(!e.relatedTarget)el=null});
+
+let guard=false,skip=false;
+const open=()=>!dt.hidden||!pl.hidden;
+function sync(){
+  if(open()&&!guard){history.pushState({tv:1},'');guard=true}
+  else if(!open()&&guard){guard=false;skip=true;history.back()}
+}
+const mo=new MutationObserver(()=>{v.controls=!on();if(pl.hidden)bar.hidden=true;else wake();sync()});
+[dt,pl].forEach(n=>mo.observe(n,{attributes:true,attributeFilter:['hidden']}));
+addEventListener('popstate',()=>{
+  if(skip){skip=false;sync();return}
+  guard=false;goBack();sync();
+});
 })();
 </script></body></html>
