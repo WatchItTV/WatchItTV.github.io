@@ -770,7 +770,31 @@ html{scrollbar-gutter:stable}html.modal{overflow:hidden}html.modal body>header,h
 #eps .ep:focus .shot,#eps .ep:hover .shot{outline:3px solid var(--ac)}
 #eps .ep:hover{background:none}
 .strip .arr{top:45px}
-html.tv #eps .ep{flex-basis:340px;width:340px;font-size:20px}`;
+html.tv #eps .ep{flex-basis:340px;width:340px;font-size:20px}
+/* ---- flush layout ---- */
+:root{--n:2}
+@media(min-width:520px){:root{--n:3}}@media(min-width:760px){:root{--n:4}}@media(min-width:980px){:root{--n:5}}
+@media(min-width:1240px){:root{--n:6}}@media(min-width:1600px){:root{--n:8}}
+html.tv{--n:5}
+.row .card,html.tv .row .card{flex:0 0 calc((100% - (var(--n) - 1)*12px)/var(--n));width:calc((100% - (var(--n) - 1)*12px)/var(--n))}
+.grid,html.tv .grid{grid-template-columns:repeat(var(--n),minmax(0,1fr));grid-gap:12px;gap:12px}
+.arr,html.tv .arr{top:calc(50% - 40px)}
+#dbox{padding:0 20px 20px}
+.dtop{margin:0 -20px;padding:10px 20px}
+#dbox h2{margin:0 0 14px;font-size:34px;font-size:clamp(26px,4.5vw,56px);line-height:1.1;overflow-wrap:anywhere}
+.dm{align-items:stretch;padding-bottom:0}
+.di{display:flex;flex-direction:column;margin-right:16px}
+.acts{flex:1;display:flex;flex-direction:column;max-width:none;margin-top:12px}
+.acts button{flex:1;min-height:48px;font-size:18px;font-size:clamp(15px,2.2vw,24px);margin:0 0 12px}
+.acts button:last-of-type{margin-bottom:0}
+.dm>.pos{width:38%;max-width:460px;max-width:min(52vh,45vw);align-self:flex-start}
+.dm.hasbar>.pos{max-width:min(36vh,40vw)}
+.dbar{margin-top:16px}
+#eps .ep,html.tv #eps .ep{flex:0 0 calc((100% - 12px)/2);width:calc((100% - 12px)/2)}
+@media(min-width:700px){#eps .ep,html.tv #eps .ep{flex-basis:calc((100% - 36px)/4);width:calc((100% - 36px)/4)}}
+@media(min-width:1200px){#eps .ep{flex-basis:calc((100% - 60px)/6);width:calc((100% - 60px)/6)}}
+#dbox .strip .arr{top:25px}
+`;
 document.head.appendChild(css);
 if('scrollRestoration' in history)history.scrollRestoration='manual';
 
@@ -866,7 +890,8 @@ openItem=function(it,focus){
   let si=SEL[it.id];if(si==null||!it.seasons[si])si=Math.max(0,it.seasons.findIndex(s=>s.eps.includes(tgt)));
   const note=!it.rank?'':anon()?(lk?'Locked':''):lk?`Requires tier ${it.rank}. Your tier is ${S.rank}.`:`Tier ${it.rank}`;
   box.innerHTML=`<div class="dtop"><button class="x" data-close>Close</button></div>
-  <div class="dm"><div class="di"><h2>${esc(it.name)}<span class="yr" hidden><i></i><span></span></span></h2>
+  <h2>${esc(it.name)}<span class="yr" hidden><i></i><span></span></span></h2>
+  <div class="dm${show?' hasbar':''}"><div class="di">
   <div>${it.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>
   ${note?`<div class="note">${note}</div>`:''}
   <div class="acts"><button class="p" data-p="${tgt?esc(tgt.id):''}"${!lk&&tgt&&planOk()?'':' disabled'}>${res?'Resume':'Play'}</button>
