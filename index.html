@@ -359,7 +359,7 @@ function openItem(it){
    <div class="hd"><div class="pos"><img alt=""><span>${esc(it.name)}</span></div><div><h2>${esc(it.name)}</h2>
    <div>${it.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>
    ${it.rank?`<div class="note">${lk?`Requires tier ${it.rank}. Your tier is ${S.rank}.`:`Tier ${it.rank}`}</div>`:''}
-   <p style="display:flex;gap:8px;flex-wrap:wrap"><button class="p" data-p="${tgt?esc(tgt.id):''}"${!lk&&tgt&&tgt.file&&planOk()?'':' disabled'}>${res?'Resume':'Play'}</button>${res?'<button id="rmc">Remove from Continue watching</button>':''}<button id="wl">${S.list.has(it.id)?'Remove from My List':'Add to My List'}</button></p></div></div>`+
+   <p style="display:flex;gap:8px;flex-wrap:wrap"><button class="p" data-p="${tgt?esc(tgt.id):''}"${!lk&&tgt&&tgt.file&&planOk()?'':' disabled'}>${res?'Resume':'Play'}</button>${res?'<button id="rmc">Remove from Continue watching</button>':''}<button id="wl"${S.list.has(it.id)?' class="on"':''}>${S.list.has(it.id)?'Remove from My List':'Add to My List'}</button></p></div></div>`+
    (it.type=='show'?it.seasons.map(se=>`<div class="sh"><div class="pos"><img data-k="${esc(se.img||'')}" alt=""></div><h3>${esc(se.name)}</h3></div>`+
      se.eps.map(e=>`<div class="ep" tabindex="0" data-p="${esc(e.id)}"><div>${esc(e.title)}${e.file?'':' <span class="tag">(no video yet)</span>'}${bar(e.id)}</div></div>`).join('')).join(''):'');
   img(b.querySelector('.hd img'),it.src,it.img);
@@ -776,27 +776,32 @@ html.tv #eps .ep{flex-basis:340px;width:340px;font-size:20px}
 .grid,html.tv .grid{grid-template-columns:repeat(var(--n,5),minmax(0,1fr));grid-gap:12px;gap:12px}
 .arr,html.tv .arr{top:calc(50% - 40px)}
 #csz{width:110px;accent-color:var(--ac)}
-#dbox{--pw:min(66.67vh,50vw);padding:0 calc(var(--pw) + 20px) 16px 20px}
-.dtop{justify-content:flex-start;margin:0;padding:10px 0}
-.dm{flex:1 0 auto;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:0}
+#csz{width:180px}
+#dbox{--pw:min(calc(66.67vh - 27px),46vw);padding:20px calc(var(--pw) + 48px) 20px 5vw}
+#dbox .dtop{position:static;height:0;margin:0;padding:0}
+#dt #dbox .dtop .x{position:fixed;top:32px;right:32px;z-index:8;padding:7px 14px;font-size:14px;background:var(--panel)}
+.dm{flex:1 0 auto;flex-direction:column;justify-content:center;align-items:flex-start;text-align:left;padding:0}
 .di{flex:none;width:100%;margin:0}
-#dbox h2{margin:0 0 12px;font-size:32px;font-size:clamp(24px,3.5vw,50px);line-height:1.15;overflow-wrap:anywhere}
-.acts{display:flex;flex-direction:column;align-items:center;margin:14px 0 0;max-width:none}
-.acts .bar{width:220px}
-#dbox .acts button{flex:none;width:220px;min-height:0;margin:0 0 6px;padding:6px 10px;font-size:13px;text-align:center}
-html.tv #dbox .acts button{width:320px;font-size:19px}
-#dbox .x{padding:5px 12px;font-size:13px}
-.dm>.pos,.dm.hasbar>.pos{position:fixed;top:0;right:0;bottom:0;width:var(--pw);max-width:none;border:0;border-radius:0}
+#dbox h2{margin:0 0 10px;font-size:36px;font-size:clamp(26px,4vw,60px);font-weight:800;line-height:1.1;overflow-wrap:anywhere}
+.acts{display:flex;flex-direction:column;align-items:flex-start;margin:22px 0 0;max-width:none}
+.acts .bar{width:280px}
+#dbox .acts button{display:flex;align-items:center;flex:none;width:280px;max-width:100%;height:44px;min-height:44px;margin:0 0 6px;padding:0 14px;font-size:15px;font-weight:700;white-space:nowrap;text-align:left;border:0;border-radius:6px;background:var(--panel);color:var(--fg);outline:0}
+#dbox .acts button:hover,#dbox .acts button:focus{background:var(--fg);color:var(--bg)}
+#dbox .acts button:disabled{opacity:.45}
+.acts button::before{content:"+";width:28px;flex:none}
+.acts button.p::before{content:"▶"}.acts #rmc::before{content:"✕"}.acts #wl.on::before{content:"✓"}
+html.tv #dbox .acts button{width:380px;height:58px;min-height:58px;font-size:22px}
+.dm>.pos,.dm.hasbar>.pos{position:fixed;top:20px;right:20px;bottom:20px;width:var(--pw);max-width:none;border:0;border-radius:14px}
 .dm>.pos::before{display:none}
 .card:hover .pos{outline-color:var(--ac)}.dm>.pos:hover{outline:0}
-.dbar{margin-top:16px;text-align:center}
+@media(orientation:landscape){.dm>.pos{-webkit-mask-image:linear-gradient(90deg,transparent,#000 22%);mask-image:linear-gradient(90deg,transparent,#000 22%)}}
+.dbar{margin-top:18px;text-align:left}
 #eps .ep,html.tv #eps .ep{flex:0 0 180px;width:180px;text-align:left}
 html.tv #eps .ep{flex-basis:260px;width:260px}
-#eps>:first-child{margin-left:auto}#eps>:last-child{margin-right:auto}
 #dbox .strip .arr{top:25px}
 @media(orientation:portrait){
-#dbox{padding:0 20px 16px}
-.dm>.pos,.dm.hasbar>.pos{position:relative;order:-1;width:calc(100% + 40px);margin:0 -20px 14px;flex:none}
+#dbox{padding:14px 14px 20px}
+.dm>.pos,.dm.hasbar>.pos{position:relative;top:0;right:0;bottom:0;order:-1;width:100%;margin:0 0 14px;flex:none}
 .dm>.pos::before{display:block}}
 `;
 document.head.appendChild(css);
@@ -983,7 +988,13 @@ const s=document.createElement('input');s.type='range';s.id='csz';s.min=110;s.ma
 s.value=localStorage.nfCard||(document.documentElement.classList.contains('tv')?260:170);
 const fit=()=>{const w=document.querySelector('main').clientWidth-40;document.documentElement.style.setProperty('--n',Math.max(1,Math.floor((w+12)/(+s.value+12))));document.querySelectorAll('.rw').forEach(x=>x._u&&x._u())};
 s.oninput=()=>{localStorage.nfCard=s.value;fit()};
-document.querySelector('header').insertBefore(s,document.getElementById('me'));
+const _acc=renderAccount;
+renderAccount=function(m){
+  _acc(m);
+  const look=[].slice.call(m.querySelectorAll('.set h2')).find(x=>x.textContent=='Appearance');
+  look.insertAdjacentHTML('afterend','<div class="srow"><span>Show and movie size</span></div>');
+  look.nextElementSibling.appendChild(s);
+};
 addEventListener('resize',fit);fit();
 })();
 </script>
