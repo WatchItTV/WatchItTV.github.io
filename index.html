@@ -639,7 +639,7 @@ async function boot(){
   $('#lg').hidden=true;updateMe();lastRefresh=Date.now();setInterval(()=>{if(sess)api({action:'ping'}).then(x=>{if(x&&x.billing)setBilling(x.billing)}).catch(()=>{})},120000);setInterval(refreshSession,EVERY);
   $('main').innerHTML='<div class="empty">Loading your library…</div>';
   const res=await Promise.allSettled(SRC.map(loadSource));
-  S.items=[];res.forEach((r,i)=>r.status=='fulfilled'?S.items.push(...r.value):toast('Failed to reach '+(SRC[i].name||'drive'),8000 +'. Please contact a Representative about this.'));
+  S.items=[];res.forEach((r,i)=>r.status=='fulfilled'?S.items.push(...r.value):toast('Failed to reach '+(SRC[i].name||'drive'),8000));
   S.items.forEach(it=>{flat(it).forEach(e=>S.media[e.id]={it,ep:e})});
   await adsP;render();focusFirst();
 }
@@ -737,4 +737,187 @@ addEventListener('popstate',()=>{
   guard=false;goBack();sync();
 });
 })();
-</script></body></html>
+</script><script>
+/* WatchIt add-on: anonymous mode + fullscreen title view.
+   Load AFTER the other two scripts. Optional "year" goes in info.json above "tags":
+   { "year": 2019, "tags": ["Drama"], "tier": 1 } */
+(function(){
+const css=document.createElement('style');
+css.textContent=`
+html{scrollbar-gutter:stable}html.modal{overflow:hidden}html.modal body>header,html.modal body>main{visibility:hidden}
+#dt{padding:0;overflow:hidden;background:transparent;grid-template-columns:100%;grid-template-rows:100%}
+#dbox{max-width:none;width:100%;height:100%;min-width:0;min-height:0;max-height:none;border:0;border-radius:0;background:transparent;display:flex;flex-direction:column;padding:0 5vw 20px;overflow-x:hidden;overscroll-behavior:contain}
+#dbox>*{flex-shrink:0}
+.dtop{position:sticky;top:0;z-index:6;display:flex;justify-content:flex-end;margin:0 -5vw;padding:12px 5vw;background:transparent}
+.dtop .x{background:var(--panel)}
+#dbox .dtop .x,html.cur #dbox .dtop .x{position:static;float:none}
+.dm{display:flex;align-items:flex-start;padding-bottom:20px}
+.di{flex:1;min-width:0;margin-right:5%}
+.di h2{margin:0 0 10px;font-size:32px;font-size:clamp(24px,4vw,46px);line-height:1.15;word-break:break-word;overflow-wrap:anywhere}
+.yr{opacity:.55;white-space:nowrap;font-weight:400}
+.yr i{display:inline-block;width:.18em;height:.18em;border-radius:50%;background:currentColor;vertical-align:middle;margin:0 .4em}
+.dm>.pos{flex:none;width:34%;max-width:340px}
+.acts{margin-top:18px;max-width:380px}
+.acts button{display:block;width:100%;margin:0 0 10px;padding:13px 18px;text-align:left}
+.dbar{margin-top:auto;border-top:1px solid var(--bd);padding-top:14px;min-width:0}
+#eps{margin-top:12px;padding:4px}
+#eps .ep{display:block;flex:0 0 230px;width:230px;padding:0;font-size:14px;scroll-snap-align:start}
+.nogap #eps>.ep{margin-right:12px}
+.shot{position:relative;padding-top:56.25%;background:var(--panel);border:1px solid var(--bd);border-radius:8px;overflow:hidden}
+.shot img,.shot canvas{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover}
+#eps .ep p{margin:6px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#eps .ep:focus{box-shadow:none;background:none}
+#eps .ep:focus .shot,#eps .ep:hover .shot{outline:3px solid var(--ac)}
+#eps .ep:hover{background:none}
+.strip .arr{top:45px}
+html.tv #eps .ep{flex-basis:340px;width:340px;font-size:20px}`;
+document.head.appendChild(css);
+if('scrollRestoration' in history)history.scrollRestoration='manual';
+
+const anon=()=>localStorage.nfAnon=='1';
+const dt=$('#dt'),box=$('#dbox');
+let openIt=null,retEl=null,retKey='',lastView='';
+
+/* ---- keep your place on the main screen ---- */
+const keyOf=c=>{if(!c||!c.dataset||!c.dataset.id)return '';const w=c.closest('.rw');return (w?w.previousElementSibling.textContent:'')+'|'+c.dataset.id};
+const find=k=>k&&[].slice.call(document.querySelectorAll('main .card')).find(c=>keyOf(c)==k);
+const _render=render;
+render=function(){
+  const view=[S.view,S.q,S.tag].join('|'),same=view==lastView,y=scrollY,rows={};
+  document.querySelectorAll('main .rw').forEach(w=>rows[w.previousElementSibling.textContent]=w.firstChild.scrollLeft);
+  const focusKey=keyOf(document.activeElement),a=find(retKey),top=!dt.hidden&&a?a.getBoundingClientRect().top:null;
+  _render();lastView=view;
+  const banner=document.querySelector('main .banner');
+  if(banner&&anon())banner.textContent='Playback is currently unavailable on this account.';
+  if(!same)return;
+  document.querySelectorAll('main .rw').forEach(w=>{w.firstChild.scrollLeft=rows[w.previousElementSibling.textContent]||0});
+  scrollTo(0,y);
+  const b=find(retKey);if(top!=null&&b)scrollBy(0,b.getBoundingClientRect().top-top);
+  const f=find(focusKey);if(f)f.focus({preventScroll:true});
+};
+new MutationObserver(()=>{
+  document.documentElement.classList.toggle('modal',!dt.hidden);
+  if(!dt.hidden)return;
+  openIt=null;
+  const el=retEl&&document.body.contains(retEl)?retEl:find(retKey);
+  if(el)el.focus({preventScroll:true});
+}).observe(dt,{attributes:true,attributeFilter:['hidden']});
+
+/* ---- anonymous mode ---- */
+const _card=card;
+card=function(it,pid){
+  const d=_card(it,pid);d.dataset.id=it.id;
+  if(anon()){const r=d.querySelector('.rk'),l=d.querySelector('.lk');if(r)r.remove();if(l)l.textContent='Locked'}
+  return d;
+};
+updateMe=function(){const m=$('#me');m.hidden=false;m.innerHTML=anon()?'Account':esc(sess.user)+' <span class="rk2">Tier '+S.rank+'</span>'};
+const _toast=toast;
+toast=function(t,ms){_toast(anon()&&/tier|credit|plan/i.test(t)?'This title is not available on this account.':t,ms)};
+const _account=renderAccount;
+renderAccount=function(m){
+  _account(m);
+  const set=m.querySelector('.set'),look=[].slice.call(set.querySelectorAll('h2')).find(h=>h.textContent=='Appearance');
+  if(anon())while(look.previousElementSibling!==set.firstElementChild)look.previousElementSibling.remove();
+  look.insertAdjacentHTML('afterend',`<div class="srow"><span>Anonymous mode</span><button id="anb"${anon()?' class="p"':''}>${anon()?'On':'Off'}</button></div>`);
+  $('#anb').onclick=()=>{localStorage.nfAnon=anon()?'':'1';updateMe();renderAccount(m);$('#anb').focus()};
+};
+
+/* ---- episode frames, taken one third of the way in ---- */
+const SHOTS={},SEL={};
+let queue=[],busy=false,watcher=null;
+function grab(src){return new Promise(done=>{
+  const v=document.createElement('video');let over=false;
+  v.muted=true;v.preload='auto';v.setAttribute('playsinline','');
+  v.style.cssText='position:fixed;left:-9999px;width:2px;height:2px';
+  const end=c=>{if(over)return;over=true;clearTimeout(t);v.onerror=v.onseeked=v.onloadedmetadata=null;v.removeAttribute('src');v.load();v.remove();done(c)};
+  const t=setTimeout(()=>end(null),20000);
+  v.onerror=()=>end(null);
+  v.onloadedmetadata=()=>{if(isFinite(v.duration))v.currentTime=v.duration/3;else end(null)};
+  v.onseeked=()=>setTimeout(()=>{
+    if(!v.videoWidth)return end(null);
+    const c=document.createElement('canvas');c.width=400;c.height=Math.round(400*v.videoHeight/v.videoWidth);
+    try{c.getContext('2d').drawImage(v,0,0,c.width,c.height);end(c)}catch(e){end(null)}
+  },150);
+  document.body.appendChild(v);v.src=src;v.load();
+})}
+async function pump(){
+  if(busy)return;busy=true;
+  while(queue.length&&$('#pl').hidden&&!dt.hidden){
+    const q=queue.shift();if(!document.body.contains(q.el))continue;
+    const c=SHOTS[q.e.id]||await grab(await url(q.src,q.e.file));
+    if(c){SHOTS[q.e.id]=c;q.el.innerHTML='';q.el.appendChild(c)}
+  }
+  busy=false;
+}
+function shot(el,src,e){
+  if(SHOTS[e.id])return el.appendChild(SHOTS[e.id]);
+  if(e.img){const i=document.createElement('img');i.alt='';el.appendChild(i);img(i,src,e.img)}
+  const add=()=>{queue.push({el,src,e});pump()};
+  if(!window.IntersectionObserver)return add();
+  el._add=add;watcher.observe(el);
+}
+
+/* ---- fullscreen title view ---- */
+openItem=function(it,focus){
+  if(dt.hidden){retEl=document.activeElement;retKey=keyOf(retEl);_ret=null}
+  const again=openIt===it,pos=again?box.scrollTop:0;openIt=it;
+  const fl=flat(it),lk=it.rank>S.rank,res=fl.filter(e=>S.prog[e.id]).sort((a,b)=>S.prog[b.id].u-S.prog[a.id].u)[0],tgt=res||fl[0];
+  const show=it.type=='show';
+  let si=SEL[it.id];if(si==null||!it.seasons[si])si=Math.max(0,it.seasons.findIndex(s=>s.eps.includes(tgt)));
+  const note=!it.rank?'':anon()?(lk?'Locked':''):lk?`Requires tier ${it.rank}. Your tier is ${S.rank}.`:`Tier ${it.rank}`;
+  box.innerHTML=`<div class="dtop"><button class="x" data-close>Close</button></div>
+  <div class="dm"><div class="di"><h2>${esc(it.name)}<span class="yr" hidden><i></i><span></span></span></h2>
+  <div>${it.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>
+  ${note?`<div class="note">${note}</div>`:''}
+  <div class="acts"><button class="p" data-p="${tgt?esc(tgt.id):''}"${!lk&&tgt&&planOk()?'':' disabled'}>${res?'Resume':'Play'}</button>
+  ${res?'<button id="rmc">Remove from Continue watching</button>':''}<button id="wl">${S.list.has(it.id)?'Remove from My List':'Add to My List'}</button>${!show&&tgt?bar(tgt.id):''}</div></div>
+  <div class="pos"><img alt=""><span>${esc(it.name)}</span></div></div>
+  ${show?`<div class="dbar"><select id="ssn" aria-label="Season">${it.seasons.map((s,n)=>`<option value="${n}"${n==si?' selected':''}>${esc(s.name)}</option>`).join('')}</select>
+  <div class="rw strip"><div class="row" id="eps"></div></div></div>`:''}`;
+  img(box.querySelector('.dm .pos img'),it.src,it.img);
+
+  const year=()=>{const y=box.querySelector('.yr');if(openIt===it&&y&&it.year){y.lastChild.textContent=it.year;y.hidden=false}};
+  if(it.year===undefined){it.year='';if(it.info)url(it.src,it.info).then(u=>fetch(u)).then(r=>r.json()).then(j=>{it.year=String(j.year||'');year()}).catch(()=>{})}
+  year();
+  if($('#rmc'))$('#rmc').onclick=()=>{dropProgress(it);openItem(it)};
+  $('#wl').onclick=()=>{const on=!S.list.has(it.id);on?S.list.add(it.id):S.list.delete(it.id);api({action:'list',id:it.id,on}).catch(saveFail);openItem(it,'#wl');render()};
+  dt.hidden=false;
+
+  if(show){
+    const strip=$('#eps'),w=strip.parentNode;
+    const mk=(c,h,d)=>{const b=document.createElement('button');b.className='arr '+c;b.innerHTML=h;b.setAttribute('aria-label',d>0?'Scroll right':'Scroll left');b.onclick=()=>strip.scrollBy({left:d*strip.clientWidth*.85,behavior:'smooth'});w.appendChild(b)};
+    mk('l','&#10094;',-1);mk('r','&#10095;',1);
+    w._u=()=>{w.classList.toggle('canl',strip.scrollLeft>4);w.classList.toggle('canr',strip.scrollLeft+strip.clientWidth<strip.scrollWidth-4)};
+    strip.addEventListener('scroll',w._u,{passive:true});
+    const fill=n=>{
+      queue=[];if(watcher)watcher.disconnect();
+      if(window.IntersectionObserver)watcher=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){watcher.unobserve(x.target);x.target._add()}}));
+      strip.innerHTML='';strip.scrollLeft=0;
+      it.seasons[n].eps.forEach(e=>{
+        const d=document.createElement('div');d.className='ep';d.tabIndex=0;d.setAttribute('role','button');d.dataset.p=e.id;
+        d.innerHTML=`<div class="shot"></div><p>${esc(e.title)}</p>${bar(e.id)}`;
+        strip.appendChild(d);shot(d.firstChild,it.src,e);
+        if(e===tgt)strip.scrollLeft=d.offsetLeft-strip.firstChild.offsetLeft;
+      });
+      w._u();
+    };
+    fill(si);
+    $('#ssn').onchange=e=>{SEL[it.id]=+e.target.value;fill(+e.target.value)};
+  }
+  box.scrollTop=pos;
+  const f=(focus&&$(focus))||$('#dbox .p:not([disabled])')||$('#dbox .x');f.focus({preventScroll:true});
+};
+const _play=play;
+play=function(id){const x=S.media[id];if(x)delete SEL[x.it.id];return _play(id)};
+const _close=closePlayer;
+closePlayer=function(){_close();if(!dt.hidden&&openIt)openItem(openIt)};
+$('#pc').onclick=closePlayer;
+
+/* TV remote: arrows move off the season menu, OK opens it */
+addEventListener('keydown',e=>{
+  const d={ArrowLeft:'L',ArrowRight:'R',ArrowUp:'U',ArrowDown:'D'}[e.key];
+  if(d&&tvMode()&&e.target.id=='ssn'){e.preventDefault();e.stopPropagation();spatial(d)}
+},true);
+})();
+</script>
+</body></html>
